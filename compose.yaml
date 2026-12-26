@@ -1,0 +1,19 @@
+services:
+  tinybox:
+    build: .
+    image: tinybox:local
+    restart: unless-stopped
+    environment:
+      TINYBOX_TOKEN: ${TINYBOX_TOKEN:?Set a private access token of at least 16 characters}
+      TINYBOX_BUDGET_MIB: ${TINYBOX_BUDGET_MIB:-2048}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - tinybox-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  tinybox-data:

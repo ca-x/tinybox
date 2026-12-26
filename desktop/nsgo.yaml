@@ -1,0 +1,9 @@
+name: TinyBox
+id: com.ca-x.tinybox
+version: 0.1.0
+icon:
+  png: icon.png
+dev:
+  target: native
+build:
+  output: dist

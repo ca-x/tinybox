@@ -1,0 +1,12 @@
+.env
+/data/
+/bin/
+/dist/
+/guest/alpine.tar.gz*
+web/node_modules/
+web/dist/*
+!web/dist/.gitkeep
+desktop/dist/
+desktop/.nsgo/
+desktop/tinybox-desktop
+*.lpk

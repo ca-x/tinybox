@@ -1,0 +1,29 @@
+name: Build
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and test
+        run: docker build -t tinybox:local .
+      - name: Start and boot Alpine as non-root
+        run: |
+          export TINYBOX_TOKEN="$(openssl rand -hex 24)"
+          trap 'docker compose logs; docker compose down -v' EXIT
+          docker compose up --no-build -d
+          base=http://127.0.0.1:8080
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS "$base/healthz"
+          curl -fsS "$base/" | grep TinyBox
+          api=$base/api/v1/instances
+          id=$(curl -fsS -H "Authorization: Bearer $TINYBOX_TOKEN" -d '{"name":"check","memory_mib":256}' "$api" | jq -er .id)
+          curl -fsS -H "Authorization: Bearer $TINYBOX_TOKEN" -X POST "$api/$id/start" | jq -e .running
+          docker save tinybox:local | gzip -1 > tinybox-linux-amd64.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tinybox-docker
+          path: tinybox-linux-amd64.tar.gz
+          retention-days: 7

@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package tinybox.v1;
+
+option go_package = "github.com/ca-x/tinybox/gen/tinybox/v1;terminalv1";
+
+// One binary WebSocket message per frame. All offsets are byte positions
+// within one session, never character counts or global sequence numbers.
+message ClientFrame {
+  oneof payload {
+    Attach attach = 1;
+    bytes input = 2;
+    Size resize = 3;
+    uint64 consumed = 4;
+  }
+}
+
+message Attach {
+  // Empty creates a new PTY. An unknown nonempty ID never creates one.
+  string session_id = 1;
+  uint64 offset = 2;
+  Size size = 3;
+}
+
+message Size {
+  uint32 cols = 1;
+  uint32 rows = 2;
+}
+
+message ServerFrame {
+  oneof payload {
+    Ready ready = 1;
+    Output output = 2;
+    End end = 3;
+  }
+}
+
+message Ready {
+  string session_id = 1;
+  // Greater than requested when older bytes are no longer retained.
+  uint64 offset = 2;
+}
+
+message Output {
+  uint64 offset = 1;
+  bytes data = 2;
+}
+
+message End {
+  string reason = 1;
+}

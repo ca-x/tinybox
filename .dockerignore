@@ -1,0 +1,11 @@
+.git
+.github
+.env*
+bin
+dist
+data
+desktop
+web/dist
+web/node_modules
+guest/alpine.tar.gz*
+*.lpk
