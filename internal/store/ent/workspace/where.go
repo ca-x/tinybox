@@ -72,6 +72,11 @@ func Image(v string) predicate.Workspace {
 	return predicate.Workspace(sql.FieldEQ(FieldImage, v))
 }
 
+// HubMirror applies equality check predicate on the "hub_mirror" field. It's identical to HubMirrorEQ.
+func HubMirror(v string) predicate.Workspace {
+	return predicate.Workspace(sql.FieldEQ(FieldHubMirror, v))
+}
+
 // Network applies equality check predicate on the "network" field. It's identical to NetworkEQ.
 func Network(v bool) predicate.Workspace {
 	return predicate.Workspace(sql.FieldEQ(FieldNetwork, v))
@@ -270,6 +275,71 @@ func ImageEqualFold(v string) predicate.Workspace {
 // ImageContainsFold applies the ContainsFold predicate on the "image" field.
 func ImageContainsFold(v string) predicate.Workspace {
 	return predicate.Workspace(sql.FieldContainsFold(FieldImage, v))
+}
+
+// HubMirrorEQ applies the EQ predicate on the "hub_mirror" field.
+func HubMirrorEQ(v string) predicate.Workspace {
+	return predicate.Workspace(sql.FieldEQ(FieldHubMirror, v))
+}
+
+// HubMirrorNEQ applies the NEQ predicate on the "hub_mirror" field.
+func HubMirrorNEQ(v string) predicate.Workspace {
+	return predicate.Workspace(sql.FieldNEQ(FieldHubMirror, v))
+}
+
+// HubMirrorIn applies the In predicate on the "hub_mirror" field.
+func HubMirrorIn(vs ...string) predicate.Workspace {
+	return predicate.Workspace(sql.FieldIn(FieldHubMirror, vs...))
+}
+
+// HubMirrorNotIn applies the NotIn predicate on the "hub_mirror" field.
+func HubMirrorNotIn(vs ...string) predicate.Workspace {
+	return predicate.Workspace(sql.FieldNotIn(FieldHubMirror, vs...))
+}
+
+// HubMirrorGT applies the GT predicate on the "hub_mirror" field.
+func HubMirrorGT(v string) predicate.Workspace {
+	return predicate.Workspace(sql.FieldGT(FieldHubMirror, v))
+}
+
+// HubMirrorGTE applies the GTE predicate on the "hub_mirror" field.
+func HubMirrorGTE(v string) predicate.Workspace {
+	return predicate.Workspace(sql.FieldGTE(FieldHubMirror, v))
+}
+
+// HubMirrorLT applies the LT predicate on the "hub_mirror" field.
+func HubMirrorLT(v string) predicate.Workspace {
+	return predicate.Workspace(sql.FieldLT(FieldHubMirror, v))
+}
+
+// HubMirrorLTE applies the LTE predicate on the "hub_mirror" field.
+func HubMirrorLTE(v string) predicate.Workspace {
+	return predicate.Workspace(sql.FieldLTE(FieldHubMirror, v))
+}
+
+// HubMirrorContains applies the Contains predicate on the "hub_mirror" field.
+func HubMirrorContains(v string) predicate.Workspace {
+	return predicate.Workspace(sql.FieldContains(FieldHubMirror, v))
+}
+
+// HubMirrorHasPrefix applies the HasPrefix predicate on the "hub_mirror" field.
+func HubMirrorHasPrefix(v string) predicate.Workspace {
+	return predicate.Workspace(sql.FieldHasPrefix(FieldHubMirror, v))
+}
+
+// HubMirrorHasSuffix applies the HasSuffix predicate on the "hub_mirror" field.
+func HubMirrorHasSuffix(v string) predicate.Workspace {
+	return predicate.Workspace(sql.FieldHasSuffix(FieldHubMirror, v))
+}
+
+// HubMirrorEqualFold applies the EqualFold predicate on the "hub_mirror" field.
+func HubMirrorEqualFold(v string) predicate.Workspace {
+	return predicate.Workspace(sql.FieldEqualFold(FieldHubMirror, v))
+}
+
+// HubMirrorContainsFold applies the ContainsFold predicate on the "hub_mirror" field.
+func HubMirrorContainsFold(v string) predicate.Workspace {
+	return predicate.Workspace(sql.FieldContainsFold(FieldHubMirror, v))
 }
 
 // NetworkEQ applies the EQ predicate on the "network" field.

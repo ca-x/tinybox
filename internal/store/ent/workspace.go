@@ -24,6 +24,8 @@ type Workspace struct {
 	MemoryMib int `json:"memory_mib,omitempty"`
 	// Image holds the value of the "image" field.
 	Image string `json:"image,omitempty"`
+	// HubMirror holds the value of the "hub_mirror" field.
+	HubMirror string `json:"hub_mirror,omitempty"`
 	// Network holds the value of the "network" field.
 	Network bool `json:"network,omitempty"`
 	// Autostart holds the value of the "autostart" field.
@@ -42,7 +44,7 @@ func (*Workspace) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case workspace.FieldID, workspace.FieldRevision, workspace.FieldBudgetMib, workspace.FieldMemoryMib:
 			values[i] = new(sql.NullInt64)
-		case workspace.FieldImage:
+		case workspace.FieldImage, workspace.FieldHubMirror:
 			values[i] = new(sql.NullString)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -88,6 +90,12 @@ func (_m *Workspace) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field image", values[i])
 			} else if value.Valid {
 				_m.Image = value.String
+			}
+		case workspace.FieldHubMirror:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field hub_mirror", values[i])
+			} else if value.Valid {
+				_m.HubMirror = value.String
 			}
 		case workspace.FieldNetwork:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -154,6 +162,9 @@ func (_m *Workspace) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("image=")
 	builder.WriteString(_m.Image)
+	builder.WriteString(", ")
+	builder.WriteString("hub_mirror=")
+	builder.WriteString(_m.HubMirror)
 	builder.WriteString(", ")
 	builder.WriteString("network=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Network))

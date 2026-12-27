@@ -16,13 +16,14 @@ cp "$(go list -m -f '{{.Dir}}' github.com/goccy/linuxwasm2go)/THIRD-PARTY.md" "$
 fetch() { curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 "$1" -o "$2"; }
 fetch https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz "$out/kernel/linux-7.3.8.tar.xz"
 echo "92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec  $out/kernel/linux-7.3.8.tar.xz" | sha256sum -c -
-fetch https://codeload.github.com/pithings/unkernel/tar.gz/8c60aa603a3e57e385b2abc7217702faf9a6cf81 "$out/kernel/unkernel.tar.gz"
-fetch https://codeload.github.com/goccy/linux-wasm/tar.gz/v0.4.0 "$out/kernel/linux-wasm.tar.gz"
+fetch https://codeload.github.com/pithings/unkernel/tar.gz/09fd645d9a10afe87959ec5db07e6f04ccc18aac "$out/kernel/unkernel.tar.gz"
+fetch https://codeload.github.com/goccy/linux-wasm/tar.gz/v0.5.1 "$out/kernel/linux-wasm.tar.gz"
 fetch https://codeload.github.com/goccy/wasm2go/tar.gz/v0.9.1 "$out/kernel/wasm2go.tar.gz"
 sh scripts/guest.sh
 tar xOzf guest/alpine.tar.gz ./lib/apk/db/installed > "$out/alpine/installed"
+tar xOzf guest/alpine-amd64.tar.gz ./lib/apk/db/installed > "$out/alpine/installed-amd64"
 {
-  awk -F: '/^o:/{o=$2} /^c:/{print $2,o}' "$out/alpine/installed"
+  awk -F: '/^o:/{o=$2} /^c:/{print $2,o}' "$out"/alpine/installed*
   echo 'b52cea3aa8201f39769a614bd1a3d422eafc8a1c busybox'
 } | sort -u | while read -r rev pkg; do
   echo "aports: $pkg $rev"

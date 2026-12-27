@@ -123,7 +123,7 @@ func TestGuestLifecycle(t *testing.T) {
 	apiCall("POST", "", `{"name":"dev","memory_mib":256,"unexpected":1}`, 400)
 	a := apiCall("POST", "", `{"name":"dev","memory_mib":256,"autostart":true}`, 201)
 	apiCall("POST", "", `{"name":"dev","memory_mib":256}`, 409)
-	b := apiCall("POST", "", `{"name":"测试","memory_mib":256}`, 201)
+	b := apiCall("POST", "", `{"name":"测试","memory_mib":256,"image":"alpine:amd64"}`, 201)
 	big := apiCall("POST", "", `{"name":"big","memory_mib":512}`, 201)
 	remote, err := client.New(srv.URL, key)
 	if err != nil {
@@ -179,6 +179,8 @@ func TestGuestLifecycle(t *testing.T) {
 		t.Fatalf("exec streams: %q, %q", res.Stdout, res.Stderr)
 	}
 	apiCall("POST", "/"+b.ID+"/start", "", 200)
+	exec(list[0], `test "$(uname -m)" = aarch64`, 0)
+	exec(list[1], `test "$(uname -m)" = x86_64`, 0)
 	exec(list[1], `test ! -f project && test ! -f /exchange/note && echo other > project`, 0)
 	session := testResume(t, ctx, srv.URL, a.ID)
 	testLogout(t, ctx, srv.URL, a.ID)

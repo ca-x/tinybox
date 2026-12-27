@@ -23,6 +23,7 @@ import {
   SignOut,
   TerminalWindow,
   Trash,
+  User,
   WifiSlash,
   X,
 } from "@phosphor-icons/react";
@@ -379,7 +380,7 @@ function App() {
             </div>
             <h1>创建第一个开发盒子</h1>
             <p>
-              使用内置 Alpine 或导入自己的 OCI 镜像。
+              使用内置 Alpine，或从镜像仓库拉取 Linux 系统。
               <br />
               项目放在 /workspace，关机后继续使用。
             </p>
@@ -454,8 +455,13 @@ function App() {
               <span>
                 <LinuxLogo /> {imageTitle(box.image)}
               </span>
+              {box.username && (
+                <span>
+                  <User /> {box.username}
+                </span>
+              )}
               <span>
-                <Cpu /> ARM64 · 1 核
+                <Cpu /> {box.architecture?.toUpperCase() ?? "架构未知"} · 1 核
               </span>
               <span>
                 <Memory /> {box.memory_mib} MiB
@@ -529,7 +535,7 @@ function App() {
             {modal === "workspace"
               ? "资源预算即时生效。默认配置只影响之后新建的实例。"
               : modal === "create" || modal === "edit"
-                ? "ARM64 · 1 个虚拟 CPU · 在工作空间设置中管理镜像。"
+                ? "每个实例 1 核，支持 ARM64 和 AMD64。"
                 : modal === "delete"
                   ? "仅移除实例配置。工作区文件仍保留在服务器上，重新创建不会自动复用。"
                   : "此操作会中断终端和运行中的程序。仅挂载目录中的文件会保留，系统内安装的软件包将丢失。"}

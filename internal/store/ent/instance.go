@@ -23,6 +23,10 @@ type Instance struct {
 	MemoryMib int `json:"memory_mib,omitempty"`
 	// Image holds the value of the "image" field.
 	Image string `json:"image,omitempty"`
+	// Username holds the value of the "username" field.
+	Username string `json:"username,omitempty"`
+	// ShadowHash holds the value of the "shadow_hash" field.
+	ShadowHash string `json:"-"`
 	// DisableExchange holds the value of the "disable_exchange" field.
 	DisableExchange bool `json:"disable_exchange,omitempty"`
 	// Revision holds the value of the "revision" field.
@@ -45,7 +49,7 @@ func (*Instance) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case instance.FieldMemoryMib, instance.FieldRevision:
 			values[i] = new(sql.NullInt64)
-		case instance.FieldID, instance.FieldName, instance.FieldImage:
+		case instance.FieldID, instance.FieldName, instance.FieldImage, instance.FieldUsername, instance.FieldShadowHash:
 			values[i] = new(sql.NullString)
 		case instance.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -87,6 +91,18 @@ func (_m *Instance) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field image", values[i])
 			} else if value.Valid {
 				_m.Image = value.String
+			}
+		case instance.FieldUsername:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field username", values[i])
+			} else if value.Valid {
+				_m.Username = value.String
+			}
+		case instance.FieldShadowHash:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field shadow_hash", values[i])
+			} else if value.Valid {
+				_m.ShadowHash = value.String
 			}
 		case instance.FieldDisableExchange:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -162,6 +178,11 @@ func (_m *Instance) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("image=")
 	builder.WriteString(_m.Image)
+	builder.WriteString(", ")
+	builder.WriteString("username=")
+	builder.WriteString(_m.Username)
+	builder.WriteString(", ")
+	builder.WriteString("shadow_hash=<sensitive>")
 	builder.WriteString(", ")
 	builder.WriteString("disable_exchange=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DisableExchange))

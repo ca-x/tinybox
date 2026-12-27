@@ -21,12 +21,13 @@ import (
 type Server struct{ base, key string }
 
 type Box struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Image   string `json:"image"`
-	Memory  int    `json:"memory_mib"`
-	Running bool   `json:"running"`
-	Started string `json:"started_at"`
+	Architecture string `json:"architecture"`
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	Image        string `json:"image"`
+	Memory       int    `json:"memory_mib"`
+	Running      bool   `json:"running"`
+	Started      string `json:"started_at"`
 }
 
 var httpClient = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}

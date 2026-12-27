@@ -19,6 +19,8 @@ const (
 	FieldMemoryMib = "memory_mib"
 	// FieldImage holds the string denoting the image field in the database.
 	FieldImage = "image"
+	// FieldHubMirror holds the string denoting the hub_mirror field in the database.
+	FieldHubMirror = "hub_mirror"
 	// FieldNetwork holds the string denoting the network field in the database.
 	FieldNetwork = "network"
 	// FieldAutostart holds the string denoting the autostart field in the database.
@@ -36,6 +38,7 @@ var Columns = []string{
 	FieldBudgetMib,
 	FieldMemoryMib,
 	FieldImage,
+	FieldHubMirror,
 	FieldNetwork,
 	FieldAutostart,
 	FieldDisableExchange,
@@ -60,6 +63,8 @@ var (
 	MemoryMibValidator func(int) error
 	// DefaultImage holds the default value on creation for the "image" field.
 	DefaultImage string
+	// DefaultHubMirror holds the default value on creation for the "hub_mirror" field.
+	DefaultHubMirror string
 	// DefaultNetwork holds the default value on creation for the "network" field.
 	DefaultNetwork bool
 	// DefaultAutostart holds the default value on creation for the "autostart" field.
@@ -94,6 +99,11 @@ func ByMemoryMib(opts ...sql.OrderTermOption) OrderOption {
 // ByImage orders the results by the image field.
 func ByImage(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldImage, opts...).ToFunc()
+}
+
+// ByHubMirror orders the results by the hub_mirror field.
+func ByHubMirror(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldHubMirror, opts...).ToFunc()
 }
 
 // ByNetwork orders the results by the network field.

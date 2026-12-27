@@ -39,6 +39,9 @@ func New(manager *vm.Manager, web fs.FS, token, gatewayKey string) (http.Handler
 	mux.HandleFunc("POST /api/v1/login", s.login)
 	mux.HandleFunc("POST /api/v1/logout", s.logout)
 	mux.HandleFunc("PUT /api/v1/settings", s.protect(s.settings))
+	mux.HandleFunc("POST /api/v1/images/{name}/pull", s.protect(s.pullImage))
+	mux.HandleFunc("GET /api/v1/pulls/{id}", s.protect(s.pullStatus))
+	mux.HandleFunc("DELETE /api/v1/pulls/{id}", s.protect(s.cancelPull))
 	mux.HandleFunc("POST /api/v1/images/{name}", s.protect(s.importImage))
 	mux.HandleFunc("DELETE /api/v1/images/{name}", s.protect(s.removeImage))
 	mux.HandleFunc("PUT /api/v1/instances/{id}", s.protect(s.create))
@@ -70,11 +73,11 @@ func fail(w http.ResponseWriter, code int, message string) {
 
 func report(w http.ResponseWriter, err error) {
 	switch err {
-	case vm.ErrInvalid, vm.ErrBudget, vm.ErrImageName, vm.ErrImageArchive, vm.ErrImagePlatform, vm.ErrShell:
+	case vm.ErrInvalid, vm.ErrUsername, vm.ErrCredential, vm.ErrAccount, vm.ErrMirror, vm.ErrReference, vm.ErrBudget, vm.ErrImageName, vm.ErrImageArchive, vm.ErrImagePlatform, vm.ErrShell:
 		fail(w, 400, err.Error())
 	case vm.ErrExists, vm.ErrRunning, vm.ErrCapacity, vm.ErrImageMissing, vm.ErrImageBusy, vm.ErrImageDuplicate, vm.ErrImageUsed, vm.ErrStale:
 		fail(w, 409, err.Error())
-	case vm.ErrMissing:
+	case vm.ErrMissing, vm.ErrPullMissing:
 		fail(w, 404, err.Error())
 	default:
 		slog.Error("operation failed", "error", err)
@@ -207,11 +210,41 @@ func (s *Server) importImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(10 * time.Minute))
-	if err := s.manager.Import(r.Context(), r.PathValue("name"), http.MaxBytesReader(w, r.Body, vm.MaxArchive)); err != nil {
+	if err := s.manager.Import(r.Context(), r.PathValue("name"), r.URL.Query().Get("platform"), http.MaxBytesReader(w, r.Body, vm.MaxArchive)); err != nil {
 		report(w, err)
 		return
 	}
 	w.WriteHeader(204)
+}
+
+func (s *Server) pullImage(w http.ResponseWriter, r *http.Request) {
+	var req vm.PullRequest
+	if !decode(w, r, &req) {
+		return
+	}
+	status, err := s.manager.BeginPull(r.PathValue("name"), req)
+	if err != nil {
+		report(w, err)
+		return
+	}
+	reply(w, 202, status)
+}
+
+func (s *Server) cancelPull(w http.ResponseWriter, r *http.Request) {
+	if err := s.manager.CancelPull(r.PathValue("id")); err != nil {
+		report(w, err)
+		return
+	}
+	w.WriteHeader(204)
+}
+
+func (s *Server) pullStatus(w http.ResponseWriter, r *http.Request) {
+	status, err := s.manager.PullStatus(r.PathValue("id"))
+	if err != nil {
+		report(w, err)
+		return
+	}
+	reply(w, 200, status)
 }
 
 func (s *Server) removeImage(w http.ResponseWriter, r *http.Request) {
@@ -223,7 +256,7 @@ func (s *Server) removeImage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) create(w http.ResponseWriter, r *http.Request) {
-	var spec vm.Spec
+	var spec vm.InstanceInput
 	if !decode(w, r, &spec) {
 		return
 	}

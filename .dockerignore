@@ -8,4 +8,5 @@ desktop
 web/dist
 web/node_modules
 guest/alpine.tar.gz*
+guest/alpine-amd64.tar.gz*
 *.lpk

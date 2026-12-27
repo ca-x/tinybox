@@ -29,16 +29,24 @@ jobs:
           ctl() { docker compose exec -T tinybox tinyboxctl "$@"; }
           ready
           curl -fsS "$base/" | grep TinyBox
-          for name in dev test; do
-            curl -fsS -H "Authorization: Bearer $TINYBOX_TOKEN" -d "{\"name\":\"$name\",\"memory_mib\":256,\"autostart\":true}" "$base/api/v1/instances" | jq -er .id
-            ctl start "$name"
-          done
+          create() {
+            curl -fsS -H "Authorization: Bearer $TINYBOX_TOKEN" -d "$1" "$base/api/v1/instances" | jq -er .id
+          }
+          create '{"name":"dev","memory_mib":256,"autostart":true,"username":"root"}'
+          create '{"name":"test","memory_mib":256,"autostart":true,"image":"alpine:amd64","username":"devuser"}'
+          ctl start dev
+          ctl start test
           ctl ps
-          ctl exec dev sh -c 'uname -m; cat /etc/alpine-release; echo saved > note'
-          ctl exec test sh -c 'test ! -e note'
+          ctl exec dev uname -m | grep -x aarch64
+          ctl exec test uname -m | grep -x x86_64
+          ctl exec test id -un | grep -x devuser
+          ctl exec dev sh -c 'cat /etc/alpine-release; echo saved > note'
+          ctl exec test sh -c 'test ! -e note && echo private > note'
           docker compose restart tinybox
           ready
           ctl exec dev cat /workspace/note | grep saved
+          ctl exec test id -un | grep -x devuser
+          ctl exec test cat /workspace/note | grep private
           mkdir -p dist
           cp compose.yaml dist/
           docker cp "$(docker compose ps -q tinybox):/usr/local/bin/tinyboxctl" dist/tinyboxctl-linux-amd64

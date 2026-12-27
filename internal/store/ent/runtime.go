@@ -56,24 +56,32 @@ func init() {
 	instanceDescImage := instanceFields[3].Descriptor()
 	// instance.DefaultImage holds the default value on creation for the image field.
 	instance.DefaultImage = instanceDescImage.Default.(string)
+	// instanceDescUsername is the schema descriptor for username field.
+	instanceDescUsername := instanceFields[4].Descriptor()
+	// instance.DefaultUsername holds the default value on creation for the username field.
+	instance.DefaultUsername = instanceDescUsername.Default.(string)
+	// instanceDescShadowHash is the schema descriptor for shadow_hash field.
+	instanceDescShadowHash := instanceFields[5].Descriptor()
+	// instance.DefaultShadowHash holds the default value on creation for the shadow_hash field.
+	instance.DefaultShadowHash = instanceDescShadowHash.Default.(string)
 	// instanceDescDisableExchange is the schema descriptor for disable_exchange field.
-	instanceDescDisableExchange := instanceFields[4].Descriptor()
+	instanceDescDisableExchange := instanceFields[6].Descriptor()
 	// instance.DefaultDisableExchange holds the default value on creation for the disable_exchange field.
 	instance.DefaultDisableExchange = instanceDescDisableExchange.Default.(bool)
 	// instanceDescRevision is the schema descriptor for revision field.
-	instanceDescRevision := instanceFields[5].Descriptor()
+	instanceDescRevision := instanceFields[7].Descriptor()
 	// instance.DefaultRevision holds the default value on creation for the revision field.
 	instance.DefaultRevision = instanceDescRevision.Default.(int)
 	// instanceDescNetwork is the schema descriptor for network field.
-	instanceDescNetwork := instanceFields[6].Descriptor()
+	instanceDescNetwork := instanceFields[8].Descriptor()
 	// instance.DefaultNetwork holds the default value on creation for the network field.
 	instance.DefaultNetwork = instanceDescNetwork.Default.(bool)
 	// instanceDescAutostart is the schema descriptor for autostart field.
-	instanceDescAutostart := instanceFields[7].Descriptor()
+	instanceDescAutostart := instanceFields[9].Descriptor()
 	// instance.DefaultAutostart holds the default value on creation for the autostart field.
 	instance.DefaultAutostart = instanceDescAutostart.Default.(bool)
 	// instanceDescCreatedAt is the schema descriptor for created_at field.
-	instanceDescCreatedAt := instanceFields[8].Descriptor()
+	instanceDescCreatedAt := instanceFields[10].Descriptor()
 	// instance.DefaultCreatedAt holds the default value on creation for the created_at field.
 	instance.DefaultCreatedAt = instanceDescCreatedAt.Default.(func() time.Time)
 	// instanceDescID is the schema descriptor for id field.
@@ -126,16 +134,20 @@ func init() {
 	workspaceDescImage := workspaceFields[4].Descriptor()
 	// workspace.DefaultImage holds the default value on creation for the image field.
 	workspace.DefaultImage = workspaceDescImage.Default.(string)
+	// workspaceDescHubMirror is the schema descriptor for hub_mirror field.
+	workspaceDescHubMirror := workspaceFields[5].Descriptor()
+	// workspace.DefaultHubMirror holds the default value on creation for the hub_mirror field.
+	workspace.DefaultHubMirror = workspaceDescHubMirror.Default.(string)
 	// workspaceDescNetwork is the schema descriptor for network field.
-	workspaceDescNetwork := workspaceFields[5].Descriptor()
+	workspaceDescNetwork := workspaceFields[6].Descriptor()
 	// workspace.DefaultNetwork holds the default value on creation for the network field.
 	workspace.DefaultNetwork = workspaceDescNetwork.Default.(bool)
 	// workspaceDescAutostart is the schema descriptor for autostart field.
-	workspaceDescAutostart := workspaceFields[6].Descriptor()
+	workspaceDescAutostart := workspaceFields[7].Descriptor()
 	// workspace.DefaultAutostart holds the default value on creation for the autostart field.
 	workspace.DefaultAutostart = workspaceDescAutostart.Default.(bool)
 	// workspaceDescDisableExchange is the schema descriptor for disable_exchange field.
-	workspaceDescDisableExchange := workspaceFields[7].Descriptor()
+	workspaceDescDisableExchange := workspaceFields[8].Descriptor()
 	// workspace.DefaultDisableExchange holds the default value on creation for the disable_exchange field.
 	workspace.DefaultDisableExchange = workspaceDescDisableExchange.Default.(bool)
 }

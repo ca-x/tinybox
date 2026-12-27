@@ -104,6 +104,20 @@ func (_u *WorkspaceUpdate) SetNillableImage(v *string) *WorkspaceUpdate {
 	return _u
 }
 
+// SetHubMirror sets the "hub_mirror" field.
+func (_u *WorkspaceUpdate) SetHubMirror(v string) *WorkspaceUpdate {
+	_u.mutation.SetHubMirror(v)
+	return _u
+}
+
+// SetNillableHubMirror sets the "hub_mirror" field if the given value is not nil.
+func (_u *WorkspaceUpdate) SetNillableHubMirror(v *string) *WorkspaceUpdate {
+	if v != nil {
+		_u.SetHubMirror(*v)
+	}
+	return _u
+}
+
 // SetNetwork sets the "network" field.
 func (_u *WorkspaceUpdate) SetNetwork(v bool) *WorkspaceUpdate {
 	_u.mutation.SetNetwork(v)
@@ -226,6 +240,9 @@ func (_u *WorkspaceUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Image(); ok {
 		_spec.SetField(workspace.FieldImage, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.HubMirror(); ok {
+		_spec.SetField(workspace.FieldHubMirror, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.Network(); ok {
 		_spec.SetField(workspace.FieldNetwork, field.TypeBool, value)
 	}
@@ -328,6 +345,20 @@ func (_u *WorkspaceUpdateOne) SetImage(v string) *WorkspaceUpdateOne {
 func (_u *WorkspaceUpdateOne) SetNillableImage(v *string) *WorkspaceUpdateOne {
 	if v != nil {
 		_u.SetImage(*v)
+	}
+	return _u
+}
+
+// SetHubMirror sets the "hub_mirror" field.
+func (_u *WorkspaceUpdateOne) SetHubMirror(v string) *WorkspaceUpdateOne {
+	_u.mutation.SetHubMirror(v)
+	return _u
+}
+
+// SetNillableHubMirror sets the "hub_mirror" field if the given value is not nil.
+func (_u *WorkspaceUpdateOne) SetNillableHubMirror(v *string) *WorkspaceUpdateOne {
+	if v != nil {
+		_u.SetHubMirror(*v)
 	}
 	return _u
 }
@@ -483,6 +514,9 @@ func (_u *WorkspaceUpdateOne) sqlSave(ctx context.Context) (_node *Workspace, er
 	}
 	if value, ok := _u.mutation.Image(); ok {
 		_spec.SetField(workspace.FieldImage, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.HubMirror(); ok {
+		_spec.SetField(workspace.FieldHubMirror, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Network(); ok {
 		_spec.SetField(workspace.FieldNetwork, field.TypeBool, value)

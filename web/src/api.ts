@@ -6,6 +6,9 @@ export type Defaults = {
   autostart: boolean;
 };
 export type Box = Defaults & {
+  username: string;
+  has_password: boolean;
+  architecture?: "arm64" | "amd64";
   name: string;
   revision: number;
   id: string;
@@ -15,7 +18,15 @@ export type Box = Defaults & {
 export type Fleet = {
   instances: Box[];
   images: string[];
-  settings: Defaults & { budget_mib: number; revision: number };
+  image_info: Record<
+    string,
+    { platform: string; reference?: string; digest?: string; builtin?: boolean }
+  >;
+  settings: Defaults & {
+    budget_mib: number;
+    revision: number;
+    hub_mirror: string;
+  };
   budget_mib: number;
   lazycat: boolean;
   exchange: boolean;

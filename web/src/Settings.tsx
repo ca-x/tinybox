@@ -2,14 +2,16 @@ import { useState, type ReactNode } from "react";
 import { Button, Input, Switch } from "@cloudflare/kumo";
 import {
   Database,
+  DownloadSimple,
   LinuxLogo,
   Trash,
   UploadSimple,
 } from "@phosphor-icons/react";
+import { useImageSource } from "./ImageSource";
 import { ApiError, request, type Box, type Defaults, type Fleet } from "./api";
 
 export const imageTitle = (name: string) =>
-  name === "alpine" ? "Alpine 3.23" : name;
+  name === "alpine" || name === "alpine:amd64" ? "Alpine 3.23" : name;
 export type Editor = "workspace" | "create" | "edit";
 
 type Props = {
@@ -52,12 +54,22 @@ export default function Settings({
   const [initial] = useState(() => (editing && box ? box : fleet.settings));
   const [spec, setSpec] = useState(() => fields(initial));
   const [name, setName] = useState(editing ? box?.name || "" : "");
+  const [username, setUsername] = useState(
+    editing ? (box?.username ?? "") : "root",
+  );
+  const [secret, setSecret] = useState("");
+  const [clearSecret, setClearSecret] = useState(false);
+  const keepable =
+    editing &&
+    box?.has_password &&
+    box.image === spec.image &&
+    box.username === username;
   const [budget, setBudget] = useState(String(fleet.settings.budget_mib));
-  const [archive, setArchive] = useState<File>();
-  const [alias, setAlias] = useState("");
+  const [mirror, setMirror] = useState(fleet.settings.hub_mirror);
+  const source = useImageSource(fleet, workspace, busy);
+  const pulling = mode === "create" && source.online;
   const [deleting, setDeleting] = useState("");
   const [notice, setNotice] = useState("");
-  const [uploadId, setUploadId] = useState(0);
   const inUse = fleet.instances.reduce(
     (n, b) => n + (b.running ? b.memory_mib : 0),
     0,
@@ -66,36 +78,55 @@ export default function Settings({
   function save() {
     if (busy || locked) return;
     work(async () => {
+      if (
+        !workspace &&
+        secret &&
+        (!username || new TextEncoder().encode(secret).length > 128)
+      )
+        throw new ApiError(
+          400,
+          "设置密码需要指定实例用户；密码最多 128 字节。",
+        );
+      const account = {
+        username,
+        password: clearSecret && keepable ? "" : secret || undefined,
+      };
       if (images) {
-        if (!archive || !alias) return;
-        if (archive.size > 512 * 1024 ** 2)
-          throw new ApiError(413, "镜像归档不能超过 512 MiB");
-        await request("images/" + encodeURIComponent(alias), "POST", archive);
-        setUploadId((v) => v + 1);
-        setNotice(`已导入 ${alias}，可在镜像列表中选择。`);
-        setAlias("");
-        setArchive(undefined);
+        setNotice("");
+        const alias = await source.receive();
+        source.reset(true);
+        setNotice(`已保存 ${alias}，可在本地镜像中选择。`);
         await refresh();
       } else if (workspace) {
         await request("settings", "PUT", {
           ...spec,
           revision: initial.revision,
           budget_mib: Number(budget),
+          hub_mirror: mirror.trim(),
         });
         close();
         await refresh();
       } else if (editing && box) {
         await request("instances/" + box.id, "PUT", {
           ...spec,
+          ...account,
           revision: initial.revision,
           name: name.trim(),
         });
         close();
         await refresh();
       } else if (mode === "create") {
+        const image = pulling ? await source.receive() : spec.image;
+        if (pulling) {
+          setSpec({ ...spec, image });
+          source.reset(false);
+          await refresh();
+        }
         await created(
           await request<Box>("instances", "POST", {
             ...spec,
+            ...account,
+            image,
             name: name.trim(),
           }),
         );
@@ -118,8 +149,7 @@ export default function Settings({
             aria-pressed={!images}
             onClick={() => {
               showImages(false);
-              setArchive(undefined);
-              setAlias("");
+              source.reset(true);
               setNotice("");
               setDeleting("");
             }}
@@ -144,20 +174,31 @@ export default function Settings({
                 (b) => b.image === image,
               ).length;
               const isDefault = fleet.settings.image === image;
+              const info = fleet.image_info[image];
               return (
                 <li key={image}>
                   <LinuxLogo />
-                  <span>{imageTitle(image)}</span>
+                  <span>
+                    {imageTitle(image)} · {info.platform}
+                    {info.reference && (
+                      <details>
+                        <summary>来源与摘要</summary>
+                        {info.reference}
+                        <br />
+                        {info.digest}
+                      </details>
+                    )}
+                  </span>
                   <small>
                     {isDefault
                       ? "默认"
                       : refs
                         ? `${refs} 个实例`
-                        : image === "alpine"
+                        : info.builtin
                           ? "内置"
                           : "可用"}
                   </small>
-                  {image !== "alpine" &&
+                  {!info.builtin &&
                     !refs &&
                     !isDefault &&
                     (deleting === image ? (
@@ -202,72 +243,54 @@ export default function Settings({
               );
             })}
           </ul>
-          <div>
-            <label className="control">
-              导入本地 OCI / Docker 归档
-              <input
-                key={uploadId}
-                disabled={busy}
-                required
-                type="file"
-                accept=".tar,application/x-tar"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  setArchive(file);
-                  setNotice("");
-                  setAlias(
-                    file?.name
-                      .toLowerCase()
-                      .replace(/\.tar$/, "")
-                      .replace(/[^a-z0-9._-]+/g, "-")
-                      .slice(0, 32) ?? "",
-                  );
-                }}
-              />
-            </label>
-            <p>
-              仅导入可信来源的 .tar 文件，最大 512 MiB。须包含 linux/arm64 和
-              /bin/sh，不支持仅 amd64 的镜像。
-            </p>
-          </div>
-          <Input
-            label="镜像名称"
-            placeholder="例如 ubuntu-24.04"
-            value={alias}
-            onChange={(e) => setAlias(e.target.value)}
-            required
-            maxLength={32}
-          />
+          {source.tabs}
+          {source.fields}
           {notice && <p role="status">{notice}</p>}
         </>
       ) : (
         <>
           {workspace ? (
-            <div>
-              <Input
-                label="总内存预算（MiB）"
-                value={budget}
-                type="number"
-                min={256}
-                max={65536}
-                required
-                onChange={(e) => setBudget(e.target.value)}
-              />
-              <p>
-                运行中已分配 {inUse} MiB。按下方默认内存，还能启动{" "}
-                {Math.max(
-                  0,
-                  Math.floor((Number(budget) - inUse) / spec.memory_mib),
-                )}{" "}
-                个实例。请预留宿主开销。
-              </p>
-            </div>
+            <>
+              <div>
+                <Input
+                  label="总内存预算（MiB）"
+                  value={budget}
+                  type="number"
+                  min={256}
+                  max={65536}
+                  required
+                  onChange={(e) => setBudget(e.target.value)}
+                />
+                <p>
+                  运行中已分配 {inUse} MiB。按下方默认内存，还能启动{" "}
+                  {Math.max(
+                    0,
+                    Math.floor((Number(budget) - inUse) / spec.memory_mib),
+                  )}{" "}
+                  个实例。请预留宿主开销。
+                </p>
+              </div>
+              <div>
+                <Input
+                  label="Docker Hub 镜像源（可选）"
+                  value={mirror}
+                  onChange={(e) => setMirror(e.target.value)}
+                  placeholder="例如 public.ecr.aws/docker"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={253}
+                />
+                <p>
+                  仅用于后续拉取。请填写可信的公网域名或域名/前缀，留空直连。
+                </p>
+              </div>
+            </>
           ) : (
             <Input
               label="实例名称"
               placeholder="例如 devbox"
               required
-              disabled={locked}
+              disabled={busy || locked}
               value={name}
               autoComplete="off"
               maxLength={32}
@@ -282,24 +305,78 @@ export default function Settings({
           )}
           <fieldset disabled={locked || busy} className="fields">
             {workspace && <legend>新建实例的默认配置</legend>}
-            <label className="control">
-              系统镜像
-              <select
-                value={spec.image}
-                onChange={(e) => setSpec({ ...spec, image: e.target.value })}
-              >
-                {!fleet.images.includes(spec.image) && (
-                  <option value={spec.image} disabled>
-                    {spec.image}（不可用）
-                  </option>
+            {!workspace && (
+              <div className="account">
+                <div className="account-fields">
+                  <Input
+                    label="实例用户名"
+                    placeholder="使用镜像默认用户"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    pattern="[a-z_][a-z0-9_\-]{0,31}"
+                    maxLength={32}
+                    value={username}
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      setClearSecret(false);
+                    }}
+                  />
+                  <Input
+                    label="实例密码（可选）"
+                    type="password"
+                    autoComplete="new-password"
+                    disabled={!!keepable && clearSecret}
+                    placeholder={keepable ? "留空保留原密码" : "留空不设置"}
+                    value={secret}
+                    onChange={(e) => setSecret(e.target.value)}
+                    maxLength={128}
+                  />
+                </div>
+                <p>
+                  {editing && box?.has_password && !keepable
+                    ? "更换用户或镜像后不会沿用原密码。"
+                    : "仅用于实例内的 Linux 账户，不影响控制台登录。"}
+                </p>
+                {keepable && (
+                  <Switch
+                    label="清除已设密码，恢复镜像默认值"
+                    disabled={busy || locked}
+                    checked={clearSecret}
+                    onCheckedChange={(v) => {
+                      setClearSecret(v);
+                      setSecret("");
+                    }}
+                  />
                 )}
-                {fleet.images.map((i) => (
-                  <option key={i} value={i}>
-                    {imageTitle(i)} · linux/arm64
-                  </option>
-                ))}
-              </select>
-            </label>
+              </div>
+            )}
+            {mode === "create" && source.tabs}
+            {pulling ? (
+              source.fields
+            ) : (
+              <label className="control">
+                系统镜像
+                <select
+                  value={spec.image}
+                  onChange={(e) => {
+                    setClearSecret(false);
+                    setSpec({ ...spec, image: e.target.value });
+                  }}
+                >
+                  {!fleet.images.includes(spec.image) && (
+                    <option value={spec.image} disabled>
+                      {spec.image}（不可用）
+                    </option>
+                  )}
+                  {fleet.images.map((i) => (
+                    <option key={i} value={i}>
+                      {imageTitle(i)} · {fleet.image_info[i].platform}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <fieldset>
               <legend>内存</legend>
               <div className="sizes">
@@ -318,7 +395,7 @@ export default function Settings({
             <div>
               <Switch
                 label="允许访问公网"
-                disabled={locked}
+                disabled={busy || locked}
                 checked={spec.network}
                 onCheckedChange={(network) => setSpec({ ...spec, network })}
               />
@@ -326,7 +403,7 @@ export default function Settings({
             </div>
             {fleet.exchange && (
               <Switch
-                disabled={locked}
+                disabled={busy || locked}
                 label={
                   fleet.lazycat
                     ? "挂载网盘交换目录 /exchange"
@@ -340,7 +417,7 @@ export default function Settings({
             )}
             <Switch
               label="随 TinyBox 服务自动启动"
-              disabled={locked}
+              disabled={busy || locked}
               checked={spec.autostart}
               onCheckedChange={(autostart) => setSpec({ ...spec, autostart })}
             />
@@ -355,6 +432,7 @@ export default function Settings({
           )}
         </>
       )}
+      {source.progress}
       {alert}
       <div className="buttons">
         <Button type="button" disabled={busy} onClick={close}>
@@ -366,16 +444,30 @@ export default function Settings({
             className="accent"
             variant="primary"
             disabled={
-              busy || (images ? !archive || !alias : !workspace && !name.trim())
+              busy ||
+              ((images || pulling) && !source.valid) ||
+              (!workspace && !name.trim())
             }
-            icon={images ? <UploadSimple /> : undefined}
+            icon={
+              images ? (
+                source.online ? (
+                  <DownloadSimple />
+                ) : (
+                  <UploadSimple />
+                )
+              ) : undefined
+            }
           >
             {busy
               ? "正在处理…"
               : images
-                ? "导入镜像"
+                ? source.online
+                  ? "拉取镜像"
+                  : "导入镜像"
                 : mode === "create"
-                  ? "创建并启动"
+                  ? pulling
+                    ? "拉取并启动"
+                    : "创建并启动"
                   : "保存设置"}
           </Button>
         )}

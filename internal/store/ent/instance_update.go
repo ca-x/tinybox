@@ -76,6 +76,34 @@ func (_u *InstanceUpdate) SetNillableImage(v *string) *InstanceUpdate {
 	return _u
 }
 
+// SetUsername sets the "username" field.
+func (_u *InstanceUpdate) SetUsername(v string) *InstanceUpdate {
+	_u.mutation.SetUsername(v)
+	return _u
+}
+
+// SetNillableUsername sets the "username" field if the given value is not nil.
+func (_u *InstanceUpdate) SetNillableUsername(v *string) *InstanceUpdate {
+	if v != nil {
+		_u.SetUsername(*v)
+	}
+	return _u
+}
+
+// SetShadowHash sets the "shadow_hash" field.
+func (_u *InstanceUpdate) SetShadowHash(v string) *InstanceUpdate {
+	_u.mutation.SetShadowHash(v)
+	return _u
+}
+
+// SetNillableShadowHash sets the "shadow_hash" field if the given value is not nil.
+func (_u *InstanceUpdate) SetNillableShadowHash(v *string) *InstanceUpdate {
+	if v != nil {
+		_u.SetShadowHash(*v)
+	}
+	return _u
+}
+
 // SetDisableExchange sets the "disable_exchange" field.
 func (_u *InstanceUpdate) SetDisableExchange(v bool) *InstanceUpdate {
 	_u.mutation.SetDisableExchange(v)
@@ -210,6 +238,12 @@ func (_u *InstanceUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Image(); ok {
 		_spec.SetField(instance.FieldImage, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.Username(); ok {
+		_spec.SetField(instance.FieldUsername, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ShadowHash(); ok {
+		_spec.SetField(instance.FieldShadowHash, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.DisableExchange(); ok {
 		_spec.SetField(instance.FieldDisableExchange, field.TypeBool, value)
 	}
@@ -290,6 +324,34 @@ func (_u *InstanceUpdateOne) SetImage(v string) *InstanceUpdateOne {
 func (_u *InstanceUpdateOne) SetNillableImage(v *string) *InstanceUpdateOne {
 	if v != nil {
 		_u.SetImage(*v)
+	}
+	return _u
+}
+
+// SetUsername sets the "username" field.
+func (_u *InstanceUpdateOne) SetUsername(v string) *InstanceUpdateOne {
+	_u.mutation.SetUsername(v)
+	return _u
+}
+
+// SetNillableUsername sets the "username" field if the given value is not nil.
+func (_u *InstanceUpdateOne) SetNillableUsername(v *string) *InstanceUpdateOne {
+	if v != nil {
+		_u.SetUsername(*v)
+	}
+	return _u
+}
+
+// SetShadowHash sets the "shadow_hash" field.
+func (_u *InstanceUpdateOne) SetShadowHash(v string) *InstanceUpdateOne {
+	_u.mutation.SetShadowHash(v)
+	return _u
+}
+
+// SetNillableShadowHash sets the "shadow_hash" field if the given value is not nil.
+func (_u *InstanceUpdateOne) SetNillableShadowHash(v *string) *InstanceUpdateOne {
+	if v != nil {
+		_u.SetShadowHash(*v)
 	}
 	return _u
 }
@@ -457,6 +519,12 @@ func (_u *InstanceUpdateOne) sqlSave(ctx context.Context) (_node *Instance, err 
 	}
 	if value, ok := _u.mutation.Image(); ok {
 		_spec.SetField(instance.FieldImage, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Username(); ok {
+		_spec.SetField(instance.FieldUsername, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ShadowHash(); ok {
+		_spec.SetField(instance.FieldShadowHash, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.DisableExchange(); ok {
 		_spec.SetField(instance.FieldDisableExchange, field.TypeBool, value)

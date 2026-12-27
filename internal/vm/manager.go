@@ -20,7 +20,6 @@ import (
 	"github.com/ca-x/tinybox/internal/store/ent/instance"
 	linux "github.com/goccy/go-linux"
 	guestnet "github.com/goccy/go-linux/net"
-	"github.com/goccy/go-linux/oci"
 	"github.com/lib-x/enlite"
 )
 
@@ -41,6 +40,9 @@ type Spec struct {
 }
 
 type Status struct {
+	Username     string `json:"username"`
+	Architecture string `json:"architecture,omitempty"`
+	HasPassword  bool   `json:"has_password"`
 	Spec
 	ID        string     `json:"id"`
 	Running   bool       `json:"running"`
@@ -64,8 +66,10 @@ type Manager struct {
 	cfg      Config
 	lock     *os.File
 	db       *ent.Client
-	images   map[string]*oci.Image
+	images   map[string]*image
 	importMu sync.Mutex
+	pulls    []*pullJob
+	stopping bool
 	prefs    Preferences
 	active   map[string]*boot
 }
@@ -100,13 +104,8 @@ func Open(ctx context.Context, cfg Config) (*Manager, error) {
 	if err = m.db.Schema.Create(ctx); err != nil {
 		return nil, err
 	}
-	m.images = make(map[string]*oci.Image)
-	m.images["alpine"], err = oci.Load(cfg.Guest, oci.Options{CacheDir: filepath.Join(cfg.Data, "cache")})
-	if err != nil {
-		return nil, fmt.Errorf("load guest (run scripts/guest.sh): %w", err)
-	}
 	if err = m.loadImages(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("load guest (run make guest): %w", err)
 	}
 	if err = m.loadPreferences(ctx); err != nil {
 		return nil, err
@@ -125,6 +124,12 @@ func Open(ctx context.Context, cfg Config) (*Manager, error) {
 }
 
 func (m *Manager) Close() {
+	m.mu.Lock()
+	m.stopping = true
+	for _, p := range m.pulls {
+		p.cancel()
+	}
+	m.mu.Unlock()
 	m.importMu.Lock()
 	defer m.importMu.Unlock()
 	m.mu.Lock()
@@ -144,10 +149,13 @@ func (m *Manager) Close() {
 }
 
 func (m *Manager) status(b *ent.Instance) Status {
-	s := Status{ID: b.ID, Spec: Spec{
+	s := Status{ID: b.ID, Username: b.Username, HasPassword: b.ShadowHash != "", Spec: Spec{
 		Name: b.Name, Revision: b.Revision,
 		Defaults: Defaults{Image: b.Image, Memory: b.MemoryMib, Network: b.Network, Autostart: b.Autostart, DisableExchange: b.DisableExchange},
 	}}
+	if img := m.images[b.Image]; img != nil {
+		s.Architecture = string(img.Config().Architecture)
+	}
 	if r := m.active[b.ID]; r != nil {
 		s.Running = true
 		s.StartedAt = &r.since
@@ -173,7 +181,11 @@ func (m *Manager) list(ctx context.Context) ([]Status, error) {
 	return result, nil
 }
 
-func (m *Manager) Create(ctx context.Context, s Spec) (Status, error) {
+func (m *Manager) Create(ctx context.Context, s InstanceInput) (Status, error) {
+	hash, err := s.shadow()
+	if err != nil {
+		return Status{}, err
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if s.Image == "" {
@@ -185,7 +197,7 @@ func (m *Manager) Create(ctx context.Context, s Spec) (Status, error) {
 	if !validName.MatchString(s.Name) {
 		return Status{}, ErrInvalid
 	}
-	b, err := m.db.Instance.Create().SetID(rand.Text()).SetImage(s.Image).SetDisableExchange(s.DisableExchange).SetName(s.Name).SetMemoryMib(s.Memory).SetNetwork(s.Network).SetAutostart(s.Autostart).Save(ctx)
+	b, err := m.db.Instance.Create().SetID(rand.Text()).SetNillableUsername(s.Username).SetShadowHash(hash).SetImage(s.Image).SetDisableExchange(s.DisableExchange).SetName(s.Name).SetMemoryMib(s.Memory).SetNetwork(s.Network).SetAutostart(s.Autostart).Save(ctx)
 	if ent.IsConstraintError(err) {
 		return Status{}, ErrExists
 	}
@@ -287,18 +299,26 @@ func (m *Manager) start(ctx context.Context, b *ent.Instance) error {
 	if b.MemoryMib > free {
 		return ErrCapacity
 	}
+	prompt := b.Name + " # "
+	if b.Username != "" && b.Username != "root" {
+		prompt = b.Username + "@" + b.Name + " $ "
+	}
 	cfg := linux.Config{
-		Image:  image,
+		Image:  image.Image,
 		Limits: linux.Limits{MemoryBytes: uint64(b.MemoryMib) << 20, CPUs: 1, MaxExecOutputBytes: 1 << 20},
 		System: linux.SystemConfig{RandomizeAddresses: true},
 		Process: linux.ProcessConfig{
+			User:    b.Username,
 			WorkDir: "/workspace",
 			Env: []string{
 				"HOME=/workspace",
 				"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-				"PS1=" + b.Name + " # ",
+				"PS1=" + prompt,
 			},
 		},
+	}
+	if b.Username != "" {
+		cfg.Process.Env = append(cfg.Process.Env, "USER="+b.Username, "LOGNAME="+b.Username)
 	}
 	if b.Network {
 		cfg.Network.Permit = permitWeb
@@ -327,6 +347,9 @@ func (m *Manager) start(ctx context.Context, b *ent.Instance) error {
 	run.pool = &pty.Pool{Machine: machine}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
+	if err := setupAccount(ctx, machine, b.Username, b.ShadowHash); err != nil {
+		return err
+	}
 	res, err := machine.Exec(ctx, "/bin/sh", "-c", "test -w /workspace")
 	if err != nil || res.ExitCode != 0 {
 		return ErrShell

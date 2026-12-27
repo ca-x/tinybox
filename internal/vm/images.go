@@ -3,6 +3,7 @@ package vm
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -19,24 +20,66 @@ const MaxArchive = 512 << 20
 
 var (
 	ErrImageName      = errors.New("镜像名为 1–32 位小写字母、数字、点、横线或下划线，以字母或数字开头，alpine 为内置名称")
-	ErrImageBusy      = errors.New("已有镜像正在导入，请稍后重试")
-	ErrImageDuplicate = errors.New("镜像名称已存在，请换一个名称")
+	ErrImageBusy      = errors.New("已有镜像正在拉取或导入，请稍后重试")
+	ErrImageDuplicate = errors.New("镜像名称已存在，请直接选用本地镜像，或换一个名称")
 	ErrImageArchive   = errors.New("无法读取镜像，请上传 docker save 或 OCI 导出的未压缩 tar 包（最大 512 MiB）")
-	ErrImagePlatform  = errors.New("镜像不包含 linux/arm64 版本。go-linux 暂不支持纯 amd64 客机")
-	ErrImageMissing   = errors.New("镜像不可用，请在工作空间设置中导入或更换镜像")
+	ErrImagePlatform  = errors.New("镜像不包含所选架构，请选自动或提供 linux/arm64、linux/amd64 镜像")
+	ErrImageMissing   = errors.New("镜像不可用，请在工作空间设置中添加或更换镜像")
 	ErrImageUsed      = errors.New("该镜像是默认镜像或仍被实例使用，请先更换镜像")
 	ErrShell          = errors.New("客机启动检查失败，镜像需要可运行的 /bin/sh 和可写的 /workspace")
 	imageName         = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,31}$`)
 )
 
-func (m *Manager) imagesDir() string { return filepath.Join(m.cfg.Data, "images") }
-func customImage(name string) bool   { return name != "alpine" && imageName.MatchString(name) }
+type ImageInfo struct {
+	Platform  oci.Platform `json:"platform"`
+	Reference string       `json:"reference,omitempty"`
+	Digest    string       `json:"digest,omitempty"`
+	Builtin   bool         `json:"builtin,omitempty"`
+}
 
-func loadArchive(dir string) (*oci.Image, error) {
-	return oci.Load(filepath.Join(dir, "image.tar"), oci.Options{CacheDir: filepath.Join(dir, "cache")})
+type image struct {
+	*oci.Image
+	info ImageInfo
+}
+
+func (m *Manager) imagesDir() string    { return filepath.Join(m.cfg.Data, "images") }
+func customImage(name string) bool      { return name != "alpine" && imageName.MatchString(name) }
+func validPlatform(p oci.Platform) bool { return p == "" || p == oci.LinuxARM64 || p == oci.LinuxAMD64 }
+
+func loadArchive(dir string, info ImageInfo) (*image, error) {
+	img, err := oci.Load(filepath.Join(dir, "image.tar"), oci.Options{CacheDir: filepath.Join(dir, "cache"), Platform: info.Platform})
+	if err != nil {
+		return nil, err
+	}
+	info.Platform = oci.Platform("linux/" + string(img.Config().Architecture))
+	info.Builtin = false
+	return &image{img, info}, nil
+}
+
+func restoreArchive(dir string) (*image, error) {
+	// 0.1.0 could only import ARM64. Never silently change a saved variant.
+	info := ImageInfo{Platform: oci.LinuxARM64}
+	data, err := os.ReadFile(filepath.Join(dir, "image.json"))
+	if err == nil {
+		if err = json.Unmarshal(data, &info); err != nil {
+			return nil, err
+		}
+	} else if !os.IsNotExist(err) {
+		return nil, err
+	}
+	return loadArchive(dir, info)
 }
 
 func (m *Manager) loadImages() error {
+	m.images = make(map[string]*image)
+	// The colon cannot collide with a user-defined name from earlier versions.
+	for id, platform := range map[string]oci.Platform{"alpine": oci.LinuxARM64, "alpine:amd64": oci.LinuxAMD64} {
+		img, err := oci.Load(m.cfg.Guest, oci.Options{CacheDir: filepath.Join(m.cfg.Data, "cache"), Platform: platform})
+		if err != nil {
+			return err
+		}
+		m.images[id] = &image{img, ImageInfo{Platform: platform, Builtin: true}}
+	}
 	root := m.imagesDir()
 	if err := os.MkdirAll(root, 0700); err != nil {
 		return err
@@ -58,7 +101,7 @@ func (m *Manager) loadImages() error {
 		if !customImage(name) {
 			continue
 		}
-		img, err := loadArchive(dir)
+		img, err := restoreArchive(dir)
 		if err != nil {
 			// One broken archive must not make unrelated boxes unavailable.
 			slog.Error("load image", "image", name, "error", err)
@@ -69,25 +112,47 @@ func (m *Manager) loadImages() error {
 	return nil
 }
 
-// Import accepts bytes only, never a host path or registry URL. Convert in
-// isolation before publishing the directory under its final, immutable name.
-// The slow upload and conversion do not block interactive VM operations.
-func (m *Manager) Import(ctx context.Context, name string, src io.Reader) error {
+// reserveImage holds the single transfer slot until the caller unlocks it.
+func (m *Manager) reserveImage(name string, platform oci.Platform) error {
 	if !customImage(name) {
 		return ErrImageName
+	}
+	if !validPlatform(platform) {
+		return ErrImagePlatform
 	}
 	if !m.importMu.TryLock() {
 		return ErrImageBusy
 	}
-	defer m.importMu.Unlock()
-	root := m.imagesDir()
-	target := filepath.Join(root, name)
-	if _, err := os.Lstat(target); err == nil {
+	_, err := os.Lstat(filepath.Join(m.imagesDir(), name))
+	if os.IsNotExist(err) {
+		return nil
+	}
+	m.importMu.Unlock()
+	if err == nil {
 		return ErrImageDuplicate
-	} else if !os.IsNotExist(err) {
+	}
+	return err
+}
+
+func (m *Manager) Import(ctx context.Context, name, platform string, src io.Reader) error {
+	p := oci.Platform(platform)
+	if err := m.reserveImage(name, p); err != nil {
 		return err
 	}
-	dir, err := os.MkdirTemp(root, ".staging-")
+	defer m.importMu.Unlock()
+	return m.stage(ctx, name, func(f *os.File) (ImageInfo, error) {
+		n, err := io.Copy(f, io.LimitReader(src, MaxArchive+1))
+		if err != nil || n > MaxArchive || n == 0 {
+			return ImageInfo{}, ErrImageArchive
+		}
+		return ImageInfo{Platform: p}, nil
+	})
+}
+
+// Archive, selected variant and digest are published in one rename. Transfers
+// and conversion do not hold the VM lock. Interrupted staging is never booted.
+func (m *Manager) stage(ctx context.Context, name string, write func(*os.File) (ImageInfo, error)) error {
+	dir, err := os.MkdirTemp(m.imagesDir(), ".staging-")
 	if err != nil {
 		return err
 	}
@@ -96,24 +161,37 @@ func (m *Manager) Import(ctx context.Context, name string, src io.Reader) error 
 	if err != nil {
 		return err
 	}
-	n, err := io.Copy(f, io.LimitReader(src, MaxArchive+1))
-	if err = errors.Join(err, f.Sync(), f.Close()); err != nil || n > MaxArchive || n == 0 {
-		return ErrImageArchive
+	info, err := write(f)
+	if err == nil {
+		err = f.Sync()
+	}
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
 	}
 	if err = ctx.Err(); err != nil {
 		return err
 	}
-	img, err := loadArchive(dir)
+	img, err := loadArchive(dir, info)
 	if errors.Is(err, oci.ErrPlatform) {
 		return ErrImagePlatform
 	}
 	if err != nil {
 		return ErrImageArchive
 	}
+	data, err := json.Marshal(img.info)
+	if err == nil {
+		err = os.WriteFile(filepath.Join(dir, "image.json"), data, 0600)
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if err = ctx.Err(); err == nil {
-		err = os.Rename(dir, target)
+	if err == nil {
+		err = ctx.Err()
+	}
+	if err == nil {
+		err = os.Rename(dir, filepath.Join(m.imagesDir(), name))
 	}
 	if err != nil {
 		img.Close()

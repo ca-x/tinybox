@@ -1,1 +1,4 @@
-[{"Config":"config.json","Layers":["alpine.tar.gz"]}]
+[
+  {"Config":"config.json","Layers":["alpine.tar.gz"]},
+  {"Config":"config-amd64.json","Layers":["alpine-amd64.tar.gz"]}
+]

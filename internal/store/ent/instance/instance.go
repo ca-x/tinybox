@@ -19,6 +19,10 @@ const (
 	FieldMemoryMib = "memory_mib"
 	// FieldImage holds the string denoting the image field in the database.
 	FieldImage = "image"
+	// FieldUsername holds the string denoting the username field in the database.
+	FieldUsername = "username"
+	// FieldShadowHash holds the string denoting the shadow_hash field in the database.
+	FieldShadowHash = "shadow_hash"
 	// FieldDisableExchange holds the string denoting the disable_exchange field in the database.
 	FieldDisableExchange = "disable_exchange"
 	// FieldRevision holds the string denoting the revision field in the database.
@@ -39,6 +43,8 @@ var Columns = []string{
 	FieldName,
 	FieldMemoryMib,
 	FieldImage,
+	FieldUsername,
+	FieldShadowHash,
 	FieldDisableExchange,
 	FieldRevision,
 	FieldNetwork,
@@ -63,6 +69,10 @@ var (
 	MemoryMibValidator func(int) error
 	// DefaultImage holds the default value on creation for the "image" field.
 	DefaultImage string
+	// DefaultUsername holds the default value on creation for the "username" field.
+	DefaultUsername string
+	// DefaultShadowHash holds the default value on creation for the "shadow_hash" field.
+	DefaultShadowHash string
 	// DefaultDisableExchange holds the default value on creation for the "disable_exchange" field.
 	DefaultDisableExchange bool
 	// DefaultRevision holds the default value on creation for the "revision" field.
@@ -98,6 +108,16 @@ func ByMemoryMib(opts ...sql.OrderTermOption) OrderOption {
 // ByImage orders the results by the image field.
 func ByImage(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldImage, opts...).ToFunc()
+}
+
+// ByUsername orders the results by the username field.
+func ByUsername(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUsername, opts...).ToFunc()
+}
+
+// ByShadowHash orders the results by the shadow_hash field.
+func ByShadowHash(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldShadowHash, opts...).ToFunc()
 }
 
 // ByDisableExchange orders the results by the disable_exchange field.

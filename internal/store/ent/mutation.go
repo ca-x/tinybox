@@ -39,6 +39,8 @@ type InstanceMutation struct {
 	memory_mib       *int
 	addmemory_mib    *int
 	image            *string
+	username         *string
+	shadow_hash      *string
 	disable_exchange *bool
 	revision         *int
 	addrevision      *int
@@ -283,6 +285,78 @@ func (m *InstanceMutation) ResetImage() {
 	m.image = nil
 }
 
+// SetUsername sets the "username" field.
+func (m *InstanceMutation) SetUsername(s string) {
+	m.username = &s
+}
+
+// Username returns the value of the "username" field in the mutation.
+func (m *InstanceMutation) Username() (r string, exists bool) {
+	v := m.username
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUsername returns the old "username" field's value of the Instance entity.
+// If the Instance object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceMutation) OldUsername(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUsername is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUsername requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUsername: %w", err)
+	}
+	return oldValue.Username, nil
+}
+
+// ResetUsername resets all changes to the "username" field.
+func (m *InstanceMutation) ResetUsername() {
+	m.username = nil
+}
+
+// SetShadowHash sets the "shadow_hash" field.
+func (m *InstanceMutation) SetShadowHash(s string) {
+	m.shadow_hash = &s
+}
+
+// ShadowHash returns the value of the "shadow_hash" field in the mutation.
+func (m *InstanceMutation) ShadowHash() (r string, exists bool) {
+	v := m.shadow_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShadowHash returns the old "shadow_hash" field's value of the Instance entity.
+// If the Instance object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceMutation) OldShadowHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShadowHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShadowHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShadowHash: %w", err)
+	}
+	return oldValue.ShadowHash, nil
+}
+
+// ResetShadowHash resets all changes to the "shadow_hash" field.
+func (m *InstanceMutation) ResetShadowHash() {
+	m.shadow_hash = nil
+}
+
 // SetDisableExchange sets the "disable_exchange" field.
 func (m *InstanceMutation) SetDisableExchange(b bool) {
 	m.disable_exchange = &b
@@ -517,7 +591,7 @@ func (m *InstanceMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InstanceMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 10)
 	if m.name != nil {
 		fields = append(fields, instance.FieldName)
 	}
@@ -526,6 +600,12 @@ func (m *InstanceMutation) Fields() []string {
 	}
 	if m.image != nil {
 		fields = append(fields, instance.FieldImage)
+	}
+	if m.username != nil {
+		fields = append(fields, instance.FieldUsername)
+	}
+	if m.shadow_hash != nil {
+		fields = append(fields, instance.FieldShadowHash)
 	}
 	if m.disable_exchange != nil {
 		fields = append(fields, instance.FieldDisableExchange)
@@ -556,6 +636,10 @@ func (m *InstanceMutation) Field(name string) (ent.Value, bool) {
 		return m.MemoryMib()
 	case instance.FieldImage:
 		return m.Image()
+	case instance.FieldUsername:
+		return m.Username()
+	case instance.FieldShadowHash:
+		return m.ShadowHash()
 	case instance.FieldDisableExchange:
 		return m.DisableExchange()
 	case instance.FieldRevision:
@@ -581,6 +665,10 @@ func (m *InstanceMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldMemoryMib(ctx)
 	case instance.FieldImage:
 		return m.OldImage(ctx)
+	case instance.FieldUsername:
+		return m.OldUsername(ctx)
+	case instance.FieldShadowHash:
+		return m.OldShadowHash(ctx)
 	case instance.FieldDisableExchange:
 		return m.OldDisableExchange(ctx)
 	case instance.FieldRevision:
@@ -620,6 +708,20 @@ func (m *InstanceMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetImage(v)
+		return nil
+	case instance.FieldUsername:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUsername(v)
+		return nil
+	case instance.FieldShadowHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShadowHash(v)
 		return nil
 	case instance.FieldDisableExchange:
 		v, ok := value.(bool)
@@ -741,6 +843,12 @@ func (m *InstanceMutation) ResetField(name string) error {
 	case instance.FieldImage:
 		m.ResetImage()
 		return nil
+	case instance.FieldUsername:
+		m.ResetUsername()
+		return nil
+	case instance.FieldShadowHash:
+		m.ResetShadowHash()
+		return nil
 	case instance.FieldDisableExchange:
 		m.ResetDisableExchange()
 		return nil
@@ -821,6 +929,7 @@ type WorkspaceMutation struct {
 	memory_mib       *int
 	addmemory_mib    *int
 	image            *string
+	hub_mirror       *string
 	network          *bool
 	autostart        *bool
 	disable_exchange *bool
@@ -1138,6 +1247,42 @@ func (m *WorkspaceMutation) ResetImage() {
 	m.image = nil
 }
 
+// SetHubMirror sets the "hub_mirror" field.
+func (m *WorkspaceMutation) SetHubMirror(s string) {
+	m.hub_mirror = &s
+}
+
+// HubMirror returns the value of the "hub_mirror" field in the mutation.
+func (m *WorkspaceMutation) HubMirror() (r string, exists bool) {
+	v := m.hub_mirror
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHubMirror returns the old "hub_mirror" field's value of the Workspace entity.
+// If the Workspace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkspaceMutation) OldHubMirror(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHubMirror is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHubMirror requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHubMirror: %w", err)
+	}
+	return oldValue.HubMirror, nil
+}
+
+// ResetHubMirror resets all changes to the "hub_mirror" field.
+func (m *WorkspaceMutation) ResetHubMirror() {
+	m.hub_mirror = nil
+}
+
 // SetNetwork sets the "network" field.
 func (m *WorkspaceMutation) SetNetwork(b bool) {
 	m.network = &b
@@ -1280,7 +1425,7 @@ func (m *WorkspaceMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *WorkspaceMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.revision != nil {
 		fields = append(fields, workspace.FieldRevision)
 	}
@@ -1292,6 +1437,9 @@ func (m *WorkspaceMutation) Fields() []string {
 	}
 	if m.image != nil {
 		fields = append(fields, workspace.FieldImage)
+	}
+	if m.hub_mirror != nil {
+		fields = append(fields, workspace.FieldHubMirror)
 	}
 	if m.network != nil {
 		fields = append(fields, workspace.FieldNetwork)
@@ -1318,6 +1466,8 @@ func (m *WorkspaceMutation) Field(name string) (ent.Value, bool) {
 		return m.MemoryMib()
 	case workspace.FieldImage:
 		return m.Image()
+	case workspace.FieldHubMirror:
+		return m.HubMirror()
 	case workspace.FieldNetwork:
 		return m.Network()
 	case workspace.FieldAutostart:
@@ -1341,6 +1491,8 @@ func (m *WorkspaceMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldMemoryMib(ctx)
 	case workspace.FieldImage:
 		return m.OldImage(ctx)
+	case workspace.FieldHubMirror:
+		return m.OldHubMirror(ctx)
 	case workspace.FieldNetwork:
 		return m.OldNetwork(ctx)
 	case workspace.FieldAutostart:
@@ -1383,6 +1535,13 @@ func (m *WorkspaceMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetImage(v)
+		return nil
+	case workspace.FieldHubMirror:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHubMirror(v)
 		return nil
 	case workspace.FieldNetwork:
 		v, ok := value.(bool)
@@ -1504,6 +1663,9 @@ func (m *WorkspaceMutation) ResetField(name string) error {
 		return nil
 	case workspace.FieldImage:
 		m.ResetImage()
+		return nil
+	case workspace.FieldHubMirror:
+		m.ResetHubMirror()
 		return nil
 	case workspace.FieldNetwork:
 		m.ResetNetwork()

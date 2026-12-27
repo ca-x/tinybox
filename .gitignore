@@ -3,6 +3,7 @@
 /bin/
 /dist/
 /guest/alpine.tar.gz*
+/guest/alpine-amd64.tar.gz*
 web/node_modules/
 web/dist/*
 !web/dist/.gitkeep

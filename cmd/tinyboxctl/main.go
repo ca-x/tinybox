@@ -42,13 +42,13 @@ func run(ctx context.Context, args []string) (int, error) {
 	}
 	if args[0] == "ps" && len(args) == 1 {
 		w := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
-		fmt.Fprintln(w, "NAME\tSTATUS\tIMAGE\tMEMORY\tID")
+		fmt.Fprintln(w, "NAME\tSTATUS\tIMAGE\tARCH\tMEMORY\tID")
 		for _, b := range list {
 			state := "stopped"
 			if b.Running {
 				state = "running"
 			}
-			fmt.Fprintf(w, "%s\t%s\t%s\t%d MiB\t%s\n", b.Name, state, b.Image, b.Memory, b.ID)
+			fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%d MiB\t%s\n", b.Name, state, b.Image, b.Architecture, b.Memory, b.ID)
 		}
 		return 0, w.Flush()
 	}

@@ -59,6 +59,20 @@ func (_c *WorkspaceCreate) SetNillableImage(v *string) *WorkspaceCreate {
 	return _c
 }
 
+// SetHubMirror sets the "hub_mirror" field.
+func (_c *WorkspaceCreate) SetHubMirror(v string) *WorkspaceCreate {
+	_c.mutation.SetHubMirror(v)
+	return _c
+}
+
+// SetNillableHubMirror sets the "hub_mirror" field if the given value is not nil.
+func (_c *WorkspaceCreate) SetNillableHubMirror(v *string) *WorkspaceCreate {
+	if v != nil {
+		_c.SetHubMirror(*v)
+	}
+	return _c
+}
+
 // SetNetwork sets the "network" field.
 func (_c *WorkspaceCreate) SetNetwork(v bool) *WorkspaceCreate {
 	_c.mutation.SetNetwork(v)
@@ -150,6 +164,10 @@ func (_c *WorkspaceCreate) defaults() {
 		v := workspace.DefaultImage
 		_c.mutation.SetImage(v)
 	}
+	if _, ok := _c.mutation.HubMirror(); !ok {
+		v := workspace.DefaultHubMirror
+		_c.mutation.SetHubMirror(v)
+	}
 	if _, ok := _c.mutation.Network(); !ok {
 		v := workspace.DefaultNetwork
 		_c.mutation.SetNetwork(v)
@@ -187,6 +205,9 @@ func (_c *WorkspaceCreate) check() error {
 	}
 	if _, ok := _c.mutation.Image(); !ok {
 		return &ValidationError{Name: "image", err: errors.New(`ent: missing required field "Workspace.image"`)}
+	}
+	if _, ok := _c.mutation.HubMirror(); !ok {
+		return &ValidationError{Name: "hub_mirror", err: errors.New(`ent: missing required field "Workspace.hub_mirror"`)}
 	}
 	if _, ok := _c.mutation.Network(); !ok {
 		return &ValidationError{Name: "network", err: errors.New(`ent: missing required field "Workspace.network"`)}
@@ -244,6 +265,10 @@ func (_c *WorkspaceCreate) createSpec() (*Workspace, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Image(); ok {
 		_spec.SetField(workspace.FieldImage, field.TypeString, value)
 		_node.Image = value
+	}
+	if value, ok := _c.mutation.HubMirror(); ok {
+		_spec.SetField(workspace.FieldHubMirror, field.TypeString, value)
+		_node.HubMirror = value
 	}
 	if value, ok := _c.mutation.Network(); ok {
 		_spec.SetField(workspace.FieldNetwork, field.TypeBool, value)

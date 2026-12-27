@@ -46,6 +46,34 @@ func (_c *InstanceCreate) SetNillableImage(v *string) *InstanceCreate {
 	return _c
 }
 
+// SetUsername sets the "username" field.
+func (_c *InstanceCreate) SetUsername(v string) *InstanceCreate {
+	_c.mutation.SetUsername(v)
+	return _c
+}
+
+// SetNillableUsername sets the "username" field if the given value is not nil.
+func (_c *InstanceCreate) SetNillableUsername(v *string) *InstanceCreate {
+	if v != nil {
+		_c.SetUsername(*v)
+	}
+	return _c
+}
+
+// SetShadowHash sets the "shadow_hash" field.
+func (_c *InstanceCreate) SetShadowHash(v string) *InstanceCreate {
+	_c.mutation.SetShadowHash(v)
+	return _c
+}
+
+// SetNillableShadowHash sets the "shadow_hash" field if the given value is not nil.
+func (_c *InstanceCreate) SetNillableShadowHash(v *string) *InstanceCreate {
+	if v != nil {
+		_c.SetShadowHash(*v)
+	}
+	return _c
+}
+
 // SetDisableExchange sets the "disable_exchange" field.
 func (_c *InstanceCreate) SetDisableExchange(v bool) *InstanceCreate {
 	_c.mutation.SetDisableExchange(v)
@@ -161,6 +189,14 @@ func (_c *InstanceCreate) defaults() {
 		v := instance.DefaultImage
 		_c.mutation.SetImage(v)
 	}
+	if _, ok := _c.mutation.Username(); !ok {
+		v := instance.DefaultUsername
+		_c.mutation.SetUsername(v)
+	}
+	if _, ok := _c.mutation.ShadowHash(); !ok {
+		v := instance.DefaultShadowHash
+		_c.mutation.SetShadowHash(v)
+	}
 	if _, ok := _c.mutation.DisableExchange(); !ok {
 		v := instance.DefaultDisableExchange
 		_c.mutation.SetDisableExchange(v)
@@ -203,6 +239,12 @@ func (_c *InstanceCreate) check() error {
 	}
 	if _, ok := _c.mutation.Image(); !ok {
 		return &ValidationError{Name: "image", err: errors.New(`ent: missing required field "Instance.image"`)}
+	}
+	if _, ok := _c.mutation.Username(); !ok {
+		return &ValidationError{Name: "username", err: errors.New(`ent: missing required field "Instance.username"`)}
+	}
+	if _, ok := _c.mutation.ShadowHash(); !ok {
+		return &ValidationError{Name: "shadow_hash", err: errors.New(`ent: missing required field "Instance.shadow_hash"`)}
 	}
 	if _, ok := _c.mutation.DisableExchange(); !ok {
 		return &ValidationError{Name: "disable_exchange", err: errors.New(`ent: missing required field "Instance.disable_exchange"`)}
@@ -270,6 +312,14 @@ func (_c *InstanceCreate) createSpec() (*Instance, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Image(); ok {
 		_spec.SetField(instance.FieldImage, field.TypeString, value)
 		_node.Image = value
+	}
+	if value, ok := _c.mutation.Username(); ok {
+		_spec.SetField(instance.FieldUsername, field.TypeString, value)
+		_node.Username = value
+	}
+	if value, ok := _c.mutation.ShadowHash(); ok {
+		_spec.SetField(instance.FieldShadowHash, field.TypeString, value)
+		_node.ShadowHash = value
 	}
 	if value, ok := _c.mutation.DisableExchange(); ok {
 		_spec.SetField(instance.FieldDisableExchange, field.TypeBool, value)

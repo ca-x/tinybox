@@ -1,5 +1,6 @@
 .PHONY: build web guest desktop test generate docker docker-local
 build: web guest
+	go mod download
 	sh scripts/notices.sh
 	CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o bin/tinybox .
 	CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o bin/tinyboxctl ./cmd/tinyboxctl

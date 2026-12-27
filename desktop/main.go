@@ -104,7 +104,7 @@ func Root(cx *core.Scope) core.Node {
 				}
 				rows = append(rows, core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 16, Padding: core.Symmetric(8, 0)}, Children: []core.Node{
 					core.Text{Content: b.Name, Style: core.Style{FlexGrow: 1, FontSize: 15}, StyleFunc: ui.Colored(colors.Text)},
-					ui.Text(fmt.Sprintf("%s   ·   %s   ·   %d MiB", status, b.Image, b.Memory), 13, ui.Regular, colors.Muted), ui.Button{TestID: "connect-" + b.ID, Text: action, Disabled: busy.Get, OnPress: func() { open(b) }},
+					ui.Text(fmt.Sprintf("%s   ·   %s %s   ·   %d MiB", status, b.Image, b.Architecture, b.Memory), 13, ui.Regular, colors.Muted), ui.Button{TestID: "connect-" + b.ID, Text: action, Disabled: busy.Get, OnPress: func() { open(b) }},
 				}})
 			}
 			return core.Scroll{Style: core.Style{FlexGrow: 1}, Children: rows}

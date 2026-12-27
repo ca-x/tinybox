@@ -15,6 +15,7 @@ func (Workspace) Fields() []ent.Field {
 		field.Int("budget_mib").Min(256).Max(65536),
 		field.Int("memory_mib").Min(256).Max(2048),
 		field.String("image").Default("alpine"),
+		field.String("hub_mirror").Default(""),
 		field.Bool("network").Default(false),
 		field.Bool("autostart").Default(false),
 		field.Bool("disable_exchange").Default(false),

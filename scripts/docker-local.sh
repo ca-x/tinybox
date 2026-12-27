@@ -9,6 +9,6 @@ trap 'rm -rf "$ctx"' EXIT
 mkdir -p "$ctx/rootfs/data" "$ctx/rootfs/tmp" "$ctx/src/guest" "$ctx/out" "$ctx/etc/ssl/certs"
 chmod 1777 "$ctx/rootfs/tmp"
 install -m 755 bin/tinybox bin/tinyboxctl "$ctx/out/"
-install -m 644 guest/manifest.json guest/config.json guest/alpine.tar.gz "$ctx/src/guest/"
+install -m 644 guest/manifest.json guest/config.json guest/config-amd64.json guest/alpine.tar.gz guest/alpine-amd64.tar.gz "$ctx/src/guest/"
 install -m 644 /etc/ssl/certs/ca-certificates.crt "$ctx/etc/ssl/certs/"
 sed -n '/^FROM scratch/,$p' Dockerfile | docker build --build-context "build=$ctx" -f - -t tinybox:local "$ctx"

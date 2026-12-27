@@ -79,6 +79,16 @@ func Image(v string) predicate.Instance {
 	return predicate.Instance(sql.FieldEQ(FieldImage, v))
 }
 
+// Username applies equality check predicate on the "username" field. It's identical to UsernameEQ.
+func Username(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldEQ(FieldUsername, v))
+}
+
+// ShadowHash applies equality check predicate on the "shadow_hash" field. It's identical to ShadowHashEQ.
+func ShadowHash(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldEQ(FieldShadowHash, v))
+}
+
 // DisableExchange applies equality check predicate on the "disable_exchange" field. It's identical to DisableExchangeEQ.
 func DisableExchange(v bool) predicate.Instance {
 	return predicate.Instance(sql.FieldEQ(FieldDisableExchange, v))
@@ -272,6 +282,136 @@ func ImageEqualFold(v string) predicate.Instance {
 // ImageContainsFold applies the ContainsFold predicate on the "image" field.
 func ImageContainsFold(v string) predicate.Instance {
 	return predicate.Instance(sql.FieldContainsFold(FieldImage, v))
+}
+
+// UsernameEQ applies the EQ predicate on the "username" field.
+func UsernameEQ(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldEQ(FieldUsername, v))
+}
+
+// UsernameNEQ applies the NEQ predicate on the "username" field.
+func UsernameNEQ(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldNEQ(FieldUsername, v))
+}
+
+// UsernameIn applies the In predicate on the "username" field.
+func UsernameIn(vs ...string) predicate.Instance {
+	return predicate.Instance(sql.FieldIn(FieldUsername, vs...))
+}
+
+// UsernameNotIn applies the NotIn predicate on the "username" field.
+func UsernameNotIn(vs ...string) predicate.Instance {
+	return predicate.Instance(sql.FieldNotIn(FieldUsername, vs...))
+}
+
+// UsernameGT applies the GT predicate on the "username" field.
+func UsernameGT(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldGT(FieldUsername, v))
+}
+
+// UsernameGTE applies the GTE predicate on the "username" field.
+func UsernameGTE(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldGTE(FieldUsername, v))
+}
+
+// UsernameLT applies the LT predicate on the "username" field.
+func UsernameLT(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldLT(FieldUsername, v))
+}
+
+// UsernameLTE applies the LTE predicate on the "username" field.
+func UsernameLTE(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldLTE(FieldUsername, v))
+}
+
+// UsernameContains applies the Contains predicate on the "username" field.
+func UsernameContains(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldContains(FieldUsername, v))
+}
+
+// UsernameHasPrefix applies the HasPrefix predicate on the "username" field.
+func UsernameHasPrefix(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldHasPrefix(FieldUsername, v))
+}
+
+// UsernameHasSuffix applies the HasSuffix predicate on the "username" field.
+func UsernameHasSuffix(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldHasSuffix(FieldUsername, v))
+}
+
+// UsernameEqualFold applies the EqualFold predicate on the "username" field.
+func UsernameEqualFold(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldEqualFold(FieldUsername, v))
+}
+
+// UsernameContainsFold applies the ContainsFold predicate on the "username" field.
+func UsernameContainsFold(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldContainsFold(FieldUsername, v))
+}
+
+// ShadowHashEQ applies the EQ predicate on the "shadow_hash" field.
+func ShadowHashEQ(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldEQ(FieldShadowHash, v))
+}
+
+// ShadowHashNEQ applies the NEQ predicate on the "shadow_hash" field.
+func ShadowHashNEQ(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldNEQ(FieldShadowHash, v))
+}
+
+// ShadowHashIn applies the In predicate on the "shadow_hash" field.
+func ShadowHashIn(vs ...string) predicate.Instance {
+	return predicate.Instance(sql.FieldIn(FieldShadowHash, vs...))
+}
+
+// ShadowHashNotIn applies the NotIn predicate on the "shadow_hash" field.
+func ShadowHashNotIn(vs ...string) predicate.Instance {
+	return predicate.Instance(sql.FieldNotIn(FieldShadowHash, vs...))
+}
+
+// ShadowHashGT applies the GT predicate on the "shadow_hash" field.
+func ShadowHashGT(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldGT(FieldShadowHash, v))
+}
+
+// ShadowHashGTE applies the GTE predicate on the "shadow_hash" field.
+func ShadowHashGTE(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldGTE(FieldShadowHash, v))
+}
+
+// ShadowHashLT applies the LT predicate on the "shadow_hash" field.
+func ShadowHashLT(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldLT(FieldShadowHash, v))
+}
+
+// ShadowHashLTE applies the LTE predicate on the "shadow_hash" field.
+func ShadowHashLTE(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldLTE(FieldShadowHash, v))
+}
+
+// ShadowHashContains applies the Contains predicate on the "shadow_hash" field.
+func ShadowHashContains(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldContains(FieldShadowHash, v))
+}
+
+// ShadowHashHasPrefix applies the HasPrefix predicate on the "shadow_hash" field.
+func ShadowHashHasPrefix(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldHasPrefix(FieldShadowHash, v))
+}
+
+// ShadowHashHasSuffix applies the HasSuffix predicate on the "shadow_hash" field.
+func ShadowHashHasSuffix(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldHasSuffix(FieldShadowHash, v))
+}
+
+// ShadowHashEqualFold applies the EqualFold predicate on the "shadow_hash" field.
+func ShadowHashEqualFold(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldEqualFold(FieldShadowHash, v))
+}
+
+// ShadowHashContainsFold applies the ContainsFold predicate on the "shadow_hash" field.
+func ShadowHashContainsFold(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldContainsFold(FieldShadowHash, v))
 }
 
 // DisableExchangeEQ applies the EQ predicate on the "disable_exchange" field.

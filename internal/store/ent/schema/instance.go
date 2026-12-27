@@ -17,6 +17,8 @@ func (Instance) Fields() []ent.Field {
 		field.String("name").Unique().NotEmpty().MaxLen(128),
 		field.Int("memory_mib").Min(256).Max(2048),
 		field.String("image").Default("alpine"),
+		field.String("username").Default(""), // empty preserves the original OCI USER
+		field.String("shadow_hash").Default("").Sensitive(),
 		field.Bool("disable_exchange").Default(false),
 		field.Int("revision").Default(1),
 		field.Bool("network").Default(false),

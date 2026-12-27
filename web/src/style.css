@@ -742,3 +742,70 @@ footer {
 button.accent:not(:disabled) .contents {
   color: #251204 !important;
 }
+.image-meta {
+  display: grid;
+  align-items: end;
+  grid-template-columns: minmax(0, 1fr) minmax(106px, 30%);
+  gap: 12px;
+}
+.source {
+  gap: 10px;
+}
+.presets button {
+  white-space: nowrap;
+}
+.sizes button:hover:not(:disabled) {
+  border-color: var(--orange);
+}
+.hub,
+.images details {
+  display: block;
+  color: var(--hint);
+  overflow-wrap: anywhere;
+}
+.images li {
+  padding-block: 6px;
+}
+.images summary {
+  cursor: pointer;
+}
+.transfer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--orange);
+}
+@media (max-width: 480px) {
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.account-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.account-fields > *,
+.account-fields input,
+.image-meta > *,
+.image-meta input {
+  min-width: 0;
+  max-width: 100%;
+}
+.account p + * {
+  margin-top: 8px;
+}
+@media (max-width: 760px) {
+  .image-meta input,
+  .account-fields input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 360px) {
+  .account-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
