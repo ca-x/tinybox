@@ -514,6 +514,25 @@ footer {
 .buttons {
   justify-content: flex-end;
 }
+.restart-notice dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.restart-notice svg {
+  width: 18px;
+  height: 18px;
+  color: var(--orange);
+}
+.restart-notice dd {
+  margin: 4px 0 18px 26px;
+  line-height: 1.7;
+  color: #c9cdd5;
+}
+.restart-notice code {
+  color: var(--green);
+}
 .note {
   background: #2b2e33;
   border-radius: 6px;

@@ -28,6 +28,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { ApiError, request, type Fleet } from "./api";
+import RestartNotice from "./RestartNotice";
 import Settings, { imageTitle, type Editor } from "./Settings";
 import "./style.css";
 const Console = lazy(() => import("./Console"));
@@ -247,6 +248,7 @@ function App() {
           <HardDrives />
           {fleet.lazycat ? "懒猫微服" : location.host}
         </span>
+        <RestartNotice exchange={fleet.exchange} />
         <Button
           variant="ghost"
           title="工作空间设置"

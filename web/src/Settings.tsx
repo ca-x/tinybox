@@ -55,7 +55,7 @@ export default function Settings({
   const [spec, setSpec] = useState(() => fields(initial));
   const [name, setName] = useState(editing ? box?.name || "" : "");
   const [username, setUsername] = useState(
-    editing ? (box?.username ?? "") : "root",
+    editing ? (box?.username ?? "") : "",
   );
   const [secret, setSecret] = useState("");
   const [clearSecret, setClearSecret] = useState(false);
@@ -309,8 +309,8 @@ export default function Settings({
               <div className="account">
                 <div className="account-fields">
                   <Input
-                    label="实例用户名"
-                    placeholder="使用镜像默认用户"
+                    label="实例用户名（可选）"
+                    placeholder="镜像默认用户"
                     autoComplete="off"
                     autoCapitalize="none"
                     spellCheck={false}
@@ -319,6 +319,7 @@ export default function Settings({
                     value={username}
                     onChange={(e) => {
                       setUsername(e.target.value);
+                      if (!e.target.value) setSecret("");
                       setClearSecret(false);
                     }}
                   />
@@ -326,8 +327,14 @@ export default function Settings({
                     label="实例密码（可选）"
                     type="password"
                     autoComplete="new-password"
-                    disabled={!!keepable && clearSecret}
-                    placeholder={keepable ? "留空保留原密码" : "留空不设置"}
+                    disabled={!username || (!!keepable && clearSecret)}
+                    placeholder={
+                      !username
+                        ? "先填写用户名"
+                        : keepable
+                          ? "留空保留原密码"
+                          : "留空不设置"
+                    }
                     value={secret}
                     onChange={(e) => setSecret(e.target.value)}
                     maxLength={128}
@@ -336,7 +343,9 @@ export default function Settings({
                 <p>
                   {editing && box?.has_password && !keepable
                     ? "更换用户或镜像后不会沿用原密码。"
-                    : "仅用于实例内的 Linux 账户，不影响控制台登录。"}
+                    : username
+                      ? "仅用于实例内的 Linux 账户，不影响控制台登录。"
+                      : "留空使用镜像默认账户。填写用户名后可设置密码。"}
                 </p>
                 {keepable && (
                   <Switch

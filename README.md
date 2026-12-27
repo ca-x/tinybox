@@ -26,6 +26,8 @@ docker compose up -d --no-build
 
 ### 工作空间与实例设置
 
+首次进入 Web 控制台时，会弹出[重启说明](docs/restart.png)。点「我知道了」后，同一浏览器在该站点不再自动提示；右上角的 **?** 可以随时重看。仅关闭或按 Esc 不会记为确认。浏览器只在本地记录确认标记，不保存访问密钥或实例密码。
+
 - **右上角设置 → 资源与默认值**：调整总内存预算、默认镜像、内存、公网访问、自动启动以及已提供的交换目录。设置保存在 Ent + [enlite](https://github.com/lib-x/enlite) SQLite 中。预算即时生效，不会强制关闭实例；其余默认值只用于之后在 Web 新建的实例。
 - **新建实例**：每台 1 vCPU，256–2048 MiB。默认预算 2048 MiB，可同时分配 4 台 512 MiB，或混合大小。停止后归还分配额。预算不涵盖 Go 运行时、缓存和镜像转换开销，请给宿主留余量。自启按创建顺序执行，超预算的实例保持停止，启动错误记入服务日志。
 - **实例设置**：点名称右侧滑杆按钮。停机后可重命名、更换镜像、设置实例账户、调整内存、网络和交换目录。自启也可在线切换。默认离线；开启后允许域名解析和公网 TCP 80 / 443，不提供内网访问或入站端口映射。
@@ -58,7 +60,8 @@ docker save -o ubuntu-24.04.tar ubuntu:24.04
 
 ### 实例用户名和密码
 
-- 参考 Catflap，新建时默认 `root`。可改为 `coder` 等普通用户，或清空用户名沿用镜像的 `USER`。用户名最多 32 位，以小写字母或 `_` 开头，其余可含数字和 `-`。旧实例保持原镜像用户。Web 终端、NSGo 和 CLI 命令都以所选身份运行。
+- **用户名和密码都是可选项**。新建时默认留空，沿用镜像的 `USER`（未指定时通常是 `root`）。也可以显式输入 `root` 或 `coder` 等普通用户名。用户名最多 32 位，以小写字母或 `_` 开头，其余可含数字和 `-`。升级不改变已有实例的账户。Web 终端、NSGo 和 CLI 命令都以所选身份运行。
+- 在「实例设置」中保存的账户配置会在每次启动时恢复；在终端用 `passwd` 改的密码、手工创建的用户等系统层修改只对本次运行有效。
 - 密码可选，只用于实例里的 Linux 账户。**不是**控制台密钥、仓库凭据或 SSH 登录方式。设置密码时需指定用户；不要复用其他账户的密码。服务只保存加盐哈希，每次启动在客机内恢复账户。停机编辑时密码留空表示保留，也可替换或勾选清除，恢复镜像默认值。更换镜像或用户名不沿用旧密码。
 - 普通用户使用 UID 1000 以便读写 `/workspace`。镜像需提供 `useradd` 或 BusyBox `adduser`；已有 UID 1000 且用户名不同（如 Ubuntu）时会用 `usermod` 在临时系统层改名。TinyBox 不安装 `sudo`，不替换系统账号。设置密码还需要 `chpasswd -e`。极简镜像若缺少工具，可用 `root` 并留空密码。
 
@@ -100,6 +103,7 @@ Linux，Go 1.27.5，Node.js 24+，npm，Buf CLI，GNU Make，curl。新 checkout
 
 ```sh
 make test                    # Buf lint、真实客机与 PTY 集成测试、NSGo 无窗口测试
+npm --prefix web run test:browser  # 本机测试服务需 TINYBOX_TOKEN 和 Chrome；可用 TINYBOX_URL 和 CHROME_BIN 指定地址和浏览器
 go test -race ./internal/{api,vm,pty,client}
 make desktop                 # dist/TinyBox-desktop-linux-amd64.tar.gz
 make docker                  # Dockerfile，多阶段构建并测试

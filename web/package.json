@@ -1,9 +1,10 @@
 {
   "name": "tinybox-web",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "scripts": {
     "build": "tsc --noEmit && vite build && node -e \"require('node:fs').writeFileSync('dist/.gitkeep', '')\"",
-    "dev": "vite"
+    "dev": "vite",
+    "test:browser": "node --test tests/first-use.mjs"
   },
   "type": "module",
   "private": true,
@@ -22,6 +23,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
+    "playwright-core": "1.66.1",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",
     "vite": "8.4.6"

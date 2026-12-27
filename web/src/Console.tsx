@@ -162,7 +162,8 @@ export default function Console({ id }: { id: string }) {
           ready = true;
           retries = 0;
           setStatus("已连接");
-          term.focus();
+          // A connection can finish behind a dialog. Keep keystrokes there.
+          if (!element.closest('[aria-hidden="true"], [inert]')) term.focus();
           resize();
           return;
         }

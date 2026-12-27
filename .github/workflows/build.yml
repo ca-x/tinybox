@@ -16,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker build -t tinybox:local .
+      - run: npm ci --prefix web --ignore-scripts --no-audit --no-fund
       - name: Boot two boxes and check restart and persistence
         shell: bash
         run: |
@@ -32,19 +33,21 @@ jobs:
           create() {
             curl -fsS -H "Authorization: Bearer $TINYBOX_TOKEN" -d "$1" "$base/api/v1/instances" | jq -er .id
           }
-          create '{"name":"dev","memory_mib":256,"autostart":true,"username":"root"}'
+          create '{"name":"dev","memory_mib":256,"autostart":true,"username":""}'
           create '{"name":"test","memory_mib":256,"autostart":true,"image":"alpine:amd64","username":"devuser"}'
           ctl start dev
           ctl start test
+          npm --prefix web run test:browser
           ctl ps
           ctl exec dev uname -m | grep -x aarch64
           ctl exec test uname -m | grep -x x86_64
           ctl exec test id -un | grep -x devuser
-          ctl exec dev sh -c 'cat /etc/alpine-release; echo saved > note'
+          ctl exec dev sh -c 'cat /etc/alpine-release; echo saved > note && echo temporary > /etc/temporary'
           ctl exec test sh -c 'test ! -e note && echo private > note'
           docker compose restart tinybox
           ready
           ctl exec dev cat /workspace/note | grep saved
+          ctl exec dev sh -c 'test ! -e /etc/temporary'
           ctl exec test id -un | grep -x devuser
           ctl exec test cat /workspace/note | grep private
           mkdir -p dist
