@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/ca-x/tinybox/internal/store/ent/instance"
 	"github.com/ca-x/tinybox/internal/store/ent/predicate"
+	"github.com/ca-x/tinybox/internal/store/ent/workspace"
 )
 
 const (
@@ -24,25 +25,30 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeInstance = "Instance"
+	TypeInstance  = "Instance"
+	TypeWorkspace = "Workspace"
 )
 
 // InstanceMutation represents an operation that mutates the Instance nodes in the graph.
 type InstanceMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *string
-	name          *string
-	memory_mib    *int
-	addmemory_mib *int
-	network       *bool
-	autostart     *bool
-	created_at    *time.Time
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*Instance, error)
-	predicates    []predicate.Instance
+	op               Op
+	typ              string
+	id               *string
+	name             *string
+	memory_mib       *int
+	addmemory_mib    *int
+	image            *string
+	disable_exchange *bool
+	revision         *int
+	addrevision      *int
+	network          *bool
+	autostart        *bool
+	created_at       *time.Time
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*Instance, error)
+	predicates       []predicate.Instance
 }
 
 var _ ent.Mutation = (*InstanceMutation)(nil)
@@ -241,6 +247,134 @@ func (m *InstanceMutation) ResetMemoryMib() {
 	m.addmemory_mib = nil
 }
 
+// SetImage sets the "image" field.
+func (m *InstanceMutation) SetImage(s string) {
+	m.image = &s
+}
+
+// Image returns the value of the "image" field in the mutation.
+func (m *InstanceMutation) Image() (r string, exists bool) {
+	v := m.image
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldImage returns the old "image" field's value of the Instance entity.
+// If the Instance object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceMutation) OldImage(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldImage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldImage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldImage: %w", err)
+	}
+	return oldValue.Image, nil
+}
+
+// ResetImage resets all changes to the "image" field.
+func (m *InstanceMutation) ResetImage() {
+	m.image = nil
+}
+
+// SetDisableExchange sets the "disable_exchange" field.
+func (m *InstanceMutation) SetDisableExchange(b bool) {
+	m.disable_exchange = &b
+}
+
+// DisableExchange returns the value of the "disable_exchange" field in the mutation.
+func (m *InstanceMutation) DisableExchange() (r bool, exists bool) {
+	v := m.disable_exchange
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDisableExchange returns the old "disable_exchange" field's value of the Instance entity.
+// If the Instance object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceMutation) OldDisableExchange(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDisableExchange is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDisableExchange requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDisableExchange: %w", err)
+	}
+	return oldValue.DisableExchange, nil
+}
+
+// ResetDisableExchange resets all changes to the "disable_exchange" field.
+func (m *InstanceMutation) ResetDisableExchange() {
+	m.disable_exchange = nil
+}
+
+// SetRevision sets the "revision" field.
+func (m *InstanceMutation) SetRevision(i int) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *InstanceMutation) Revision() (r int, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the Instance entity.
+// If the Instance object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InstanceMutation) OldRevision(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *InstanceMutation) AddRevision(i int) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *InstanceMutation) AddedRevision() (r int, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *InstanceMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
 // SetNetwork sets the "network" field.
 func (m *InstanceMutation) SetNetwork(b bool) {
 	m.network = &b
@@ -383,12 +517,21 @@ func (m *InstanceMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InstanceMutation) Fields() []string {
-	fields := make([]string, 0, 5)
+	fields := make([]string, 0, 8)
 	if m.name != nil {
 		fields = append(fields, instance.FieldName)
 	}
 	if m.memory_mib != nil {
 		fields = append(fields, instance.FieldMemoryMib)
+	}
+	if m.image != nil {
+		fields = append(fields, instance.FieldImage)
+	}
+	if m.disable_exchange != nil {
+		fields = append(fields, instance.FieldDisableExchange)
+	}
+	if m.revision != nil {
+		fields = append(fields, instance.FieldRevision)
 	}
 	if m.network != nil {
 		fields = append(fields, instance.FieldNetwork)
@@ -411,6 +554,12 @@ func (m *InstanceMutation) Field(name string) (ent.Value, bool) {
 		return m.Name()
 	case instance.FieldMemoryMib:
 		return m.MemoryMib()
+	case instance.FieldImage:
+		return m.Image()
+	case instance.FieldDisableExchange:
+		return m.DisableExchange()
+	case instance.FieldRevision:
+		return m.Revision()
 	case instance.FieldNetwork:
 		return m.Network()
 	case instance.FieldAutostart:
@@ -430,6 +579,12 @@ func (m *InstanceMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldName(ctx)
 	case instance.FieldMemoryMib:
 		return m.OldMemoryMib(ctx)
+	case instance.FieldImage:
+		return m.OldImage(ctx)
+	case instance.FieldDisableExchange:
+		return m.OldDisableExchange(ctx)
+	case instance.FieldRevision:
+		return m.OldRevision(ctx)
 	case instance.FieldNetwork:
 		return m.OldNetwork(ctx)
 	case instance.FieldAutostart:
@@ -458,6 +613,27 @@ func (m *InstanceMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetMemoryMib(v)
+		return nil
+	case instance.FieldImage:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetImage(v)
+		return nil
+	case instance.FieldDisableExchange:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDisableExchange(v)
+		return nil
+	case instance.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
 		return nil
 	case instance.FieldNetwork:
 		v, ok := value.(bool)
@@ -491,6 +667,9 @@ func (m *InstanceMutation) AddedFields() []string {
 	if m.addmemory_mib != nil {
 		fields = append(fields, instance.FieldMemoryMib)
 	}
+	if m.addrevision != nil {
+		fields = append(fields, instance.FieldRevision)
+	}
 	return fields
 }
 
@@ -501,6 +680,8 @@ func (m *InstanceMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case instance.FieldMemoryMib:
 		return m.AddedMemoryMib()
+	case instance.FieldRevision:
+		return m.AddedRevision()
 	}
 	return nil, false
 }
@@ -516,6 +697,13 @@ func (m *InstanceMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddMemoryMib(v)
+		return nil
+	case instance.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Instance numeric field %s", name)
@@ -549,6 +737,15 @@ func (m *InstanceMutation) ResetField(name string) error {
 		return nil
 	case instance.FieldMemoryMib:
 		m.ResetMemoryMib()
+		return nil
+	case instance.FieldImage:
+		m.ResetImage()
+		return nil
+	case instance.FieldDisableExchange:
+		m.ResetDisableExchange()
+		return nil
+	case instance.FieldRevision:
+		m.ResetRevision()
 		return nil
 	case instance.FieldNetwork:
 		m.ResetNetwork()
@@ -609,4 +806,762 @@ func (m *InstanceMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *InstanceMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown Instance edge %s", name)
+}
+
+// WorkspaceMutation represents an operation that mutates the Workspace nodes in the graph.
+type WorkspaceMutation struct {
+	config
+	op               Op
+	typ              string
+	id               *int
+	revision         *int
+	addrevision      *int
+	budget_mib       *int
+	addbudget_mib    *int
+	memory_mib       *int
+	addmemory_mib    *int
+	image            *string
+	network          *bool
+	autostart        *bool
+	disable_exchange *bool
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*Workspace, error)
+	predicates       []predicate.Workspace
+}
+
+var _ ent.Mutation = (*WorkspaceMutation)(nil)
+
+// workspaceOption allows management of the mutation configuration using functional options.
+type workspaceOption func(*WorkspaceMutation)
+
+// newWorkspaceMutation creates new mutation for the Workspace entity.
+func newWorkspaceMutation(c config, op Op, opts ...workspaceOption) *WorkspaceMutation {
+	m := &WorkspaceMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeWorkspace,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withWorkspaceID sets the ID field of the mutation.
+func withWorkspaceID(id int) workspaceOption {
+	return func(m *WorkspaceMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Workspace
+		)
+		m.oldValue = func(ctx context.Context) (*Workspace, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Workspace.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withWorkspace sets the old Workspace of the mutation.
+func withWorkspace(node *Workspace) workspaceOption {
+	return func(m *WorkspaceMutation) {
+		m.oldValue = func(context.Context) (*Workspace, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m WorkspaceMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m WorkspaceMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of Workspace entities.
+func (m *WorkspaceMutation) SetID(id int) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *WorkspaceMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *WorkspaceMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Workspace.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetRevision sets the "revision" field.
+func (m *WorkspaceMutation) SetRevision(i int) {
+	m.revision = &i
+	m.addrevision = nil
+}
+
+// Revision returns the value of the "revision" field in the mutation.
+func (m *WorkspaceMutation) Revision() (r int, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevision returns the old "revision" field's value of the Workspace entity.
+// If the Workspace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkspaceMutation) OldRevision(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevision: %w", err)
+	}
+	return oldValue.Revision, nil
+}
+
+// AddRevision adds i to the "revision" field.
+func (m *WorkspaceMutation) AddRevision(i int) {
+	if m.addrevision != nil {
+		*m.addrevision += i
+	} else {
+		m.addrevision = &i
+	}
+}
+
+// AddedRevision returns the value that was added to the "revision" field in this mutation.
+func (m *WorkspaceMutation) AddedRevision() (r int, exists bool) {
+	v := m.addrevision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRevision resets all changes to the "revision" field.
+func (m *WorkspaceMutation) ResetRevision() {
+	m.revision = nil
+	m.addrevision = nil
+}
+
+// SetBudgetMib sets the "budget_mib" field.
+func (m *WorkspaceMutation) SetBudgetMib(i int) {
+	m.budget_mib = &i
+	m.addbudget_mib = nil
+}
+
+// BudgetMib returns the value of the "budget_mib" field in the mutation.
+func (m *WorkspaceMutation) BudgetMib() (r int, exists bool) {
+	v := m.budget_mib
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBudgetMib returns the old "budget_mib" field's value of the Workspace entity.
+// If the Workspace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkspaceMutation) OldBudgetMib(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBudgetMib is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBudgetMib requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBudgetMib: %w", err)
+	}
+	return oldValue.BudgetMib, nil
+}
+
+// AddBudgetMib adds i to the "budget_mib" field.
+func (m *WorkspaceMutation) AddBudgetMib(i int) {
+	if m.addbudget_mib != nil {
+		*m.addbudget_mib += i
+	} else {
+		m.addbudget_mib = &i
+	}
+}
+
+// AddedBudgetMib returns the value that was added to the "budget_mib" field in this mutation.
+func (m *WorkspaceMutation) AddedBudgetMib() (r int, exists bool) {
+	v := m.addbudget_mib
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetBudgetMib resets all changes to the "budget_mib" field.
+func (m *WorkspaceMutation) ResetBudgetMib() {
+	m.budget_mib = nil
+	m.addbudget_mib = nil
+}
+
+// SetMemoryMib sets the "memory_mib" field.
+func (m *WorkspaceMutation) SetMemoryMib(i int) {
+	m.memory_mib = &i
+	m.addmemory_mib = nil
+}
+
+// MemoryMib returns the value of the "memory_mib" field in the mutation.
+func (m *WorkspaceMutation) MemoryMib() (r int, exists bool) {
+	v := m.memory_mib
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMemoryMib returns the old "memory_mib" field's value of the Workspace entity.
+// If the Workspace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkspaceMutation) OldMemoryMib(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMemoryMib is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMemoryMib requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMemoryMib: %w", err)
+	}
+	return oldValue.MemoryMib, nil
+}
+
+// AddMemoryMib adds i to the "memory_mib" field.
+func (m *WorkspaceMutation) AddMemoryMib(i int) {
+	if m.addmemory_mib != nil {
+		*m.addmemory_mib += i
+	} else {
+		m.addmemory_mib = &i
+	}
+}
+
+// AddedMemoryMib returns the value that was added to the "memory_mib" field in this mutation.
+func (m *WorkspaceMutation) AddedMemoryMib() (r int, exists bool) {
+	v := m.addmemory_mib
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetMemoryMib resets all changes to the "memory_mib" field.
+func (m *WorkspaceMutation) ResetMemoryMib() {
+	m.memory_mib = nil
+	m.addmemory_mib = nil
+}
+
+// SetImage sets the "image" field.
+func (m *WorkspaceMutation) SetImage(s string) {
+	m.image = &s
+}
+
+// Image returns the value of the "image" field in the mutation.
+func (m *WorkspaceMutation) Image() (r string, exists bool) {
+	v := m.image
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldImage returns the old "image" field's value of the Workspace entity.
+// If the Workspace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkspaceMutation) OldImage(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldImage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldImage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldImage: %w", err)
+	}
+	return oldValue.Image, nil
+}
+
+// ResetImage resets all changes to the "image" field.
+func (m *WorkspaceMutation) ResetImage() {
+	m.image = nil
+}
+
+// SetNetwork sets the "network" field.
+func (m *WorkspaceMutation) SetNetwork(b bool) {
+	m.network = &b
+}
+
+// Network returns the value of the "network" field in the mutation.
+func (m *WorkspaceMutation) Network() (r bool, exists bool) {
+	v := m.network
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNetwork returns the old "network" field's value of the Workspace entity.
+// If the Workspace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkspaceMutation) OldNetwork(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNetwork is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNetwork requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNetwork: %w", err)
+	}
+	return oldValue.Network, nil
+}
+
+// ResetNetwork resets all changes to the "network" field.
+func (m *WorkspaceMutation) ResetNetwork() {
+	m.network = nil
+}
+
+// SetAutostart sets the "autostart" field.
+func (m *WorkspaceMutation) SetAutostart(b bool) {
+	m.autostart = &b
+}
+
+// Autostart returns the value of the "autostart" field in the mutation.
+func (m *WorkspaceMutation) Autostart() (r bool, exists bool) {
+	v := m.autostart
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAutostart returns the old "autostart" field's value of the Workspace entity.
+// If the Workspace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkspaceMutation) OldAutostart(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAutostart is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAutostart requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAutostart: %w", err)
+	}
+	return oldValue.Autostart, nil
+}
+
+// ResetAutostart resets all changes to the "autostart" field.
+func (m *WorkspaceMutation) ResetAutostart() {
+	m.autostart = nil
+}
+
+// SetDisableExchange sets the "disable_exchange" field.
+func (m *WorkspaceMutation) SetDisableExchange(b bool) {
+	m.disable_exchange = &b
+}
+
+// DisableExchange returns the value of the "disable_exchange" field in the mutation.
+func (m *WorkspaceMutation) DisableExchange() (r bool, exists bool) {
+	v := m.disable_exchange
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDisableExchange returns the old "disable_exchange" field's value of the Workspace entity.
+// If the Workspace object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkspaceMutation) OldDisableExchange(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDisableExchange is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDisableExchange requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDisableExchange: %w", err)
+	}
+	return oldValue.DisableExchange, nil
+}
+
+// ResetDisableExchange resets all changes to the "disable_exchange" field.
+func (m *WorkspaceMutation) ResetDisableExchange() {
+	m.disable_exchange = nil
+}
+
+// Where appends a list predicates to the WorkspaceMutation builder.
+func (m *WorkspaceMutation) Where(ps ...predicate.Workspace) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the WorkspaceMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *WorkspaceMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Workspace, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *WorkspaceMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *WorkspaceMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Workspace).
+func (m *WorkspaceMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *WorkspaceMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.revision != nil {
+		fields = append(fields, workspace.FieldRevision)
+	}
+	if m.budget_mib != nil {
+		fields = append(fields, workspace.FieldBudgetMib)
+	}
+	if m.memory_mib != nil {
+		fields = append(fields, workspace.FieldMemoryMib)
+	}
+	if m.image != nil {
+		fields = append(fields, workspace.FieldImage)
+	}
+	if m.network != nil {
+		fields = append(fields, workspace.FieldNetwork)
+	}
+	if m.autostart != nil {
+		fields = append(fields, workspace.FieldAutostart)
+	}
+	if m.disable_exchange != nil {
+		fields = append(fields, workspace.FieldDisableExchange)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *WorkspaceMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case workspace.FieldRevision:
+		return m.Revision()
+	case workspace.FieldBudgetMib:
+		return m.BudgetMib()
+	case workspace.FieldMemoryMib:
+		return m.MemoryMib()
+	case workspace.FieldImage:
+		return m.Image()
+	case workspace.FieldNetwork:
+		return m.Network()
+	case workspace.FieldAutostart:
+		return m.Autostart()
+	case workspace.FieldDisableExchange:
+		return m.DisableExchange()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *WorkspaceMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case workspace.FieldRevision:
+		return m.OldRevision(ctx)
+	case workspace.FieldBudgetMib:
+		return m.OldBudgetMib(ctx)
+	case workspace.FieldMemoryMib:
+		return m.OldMemoryMib(ctx)
+	case workspace.FieldImage:
+		return m.OldImage(ctx)
+	case workspace.FieldNetwork:
+		return m.OldNetwork(ctx)
+	case workspace.FieldAutostart:
+		return m.OldAutostart(ctx)
+	case workspace.FieldDisableExchange:
+		return m.OldDisableExchange(ctx)
+	}
+	return nil, fmt.Errorf("unknown Workspace field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *WorkspaceMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case workspace.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevision(v)
+		return nil
+	case workspace.FieldBudgetMib:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBudgetMib(v)
+		return nil
+	case workspace.FieldMemoryMib:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMemoryMib(v)
+		return nil
+	case workspace.FieldImage:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetImage(v)
+		return nil
+	case workspace.FieldNetwork:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNetwork(v)
+		return nil
+	case workspace.FieldAutostart:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAutostart(v)
+		return nil
+	case workspace.FieldDisableExchange:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDisableExchange(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Workspace field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *WorkspaceMutation) AddedFields() []string {
+	var fields []string
+	if m.addrevision != nil {
+		fields = append(fields, workspace.FieldRevision)
+	}
+	if m.addbudget_mib != nil {
+		fields = append(fields, workspace.FieldBudgetMib)
+	}
+	if m.addmemory_mib != nil {
+		fields = append(fields, workspace.FieldMemoryMib)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *WorkspaceMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case workspace.FieldRevision:
+		return m.AddedRevision()
+	case workspace.FieldBudgetMib:
+		return m.AddedBudgetMib()
+	case workspace.FieldMemoryMib:
+		return m.AddedMemoryMib()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *WorkspaceMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case workspace.FieldRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRevision(v)
+		return nil
+	case workspace.FieldBudgetMib:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddBudgetMib(v)
+		return nil
+	case workspace.FieldMemoryMib:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMemoryMib(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Workspace numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *WorkspaceMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *WorkspaceMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *WorkspaceMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown Workspace nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *WorkspaceMutation) ResetField(name string) error {
+	switch name {
+	case workspace.FieldRevision:
+		m.ResetRevision()
+		return nil
+	case workspace.FieldBudgetMib:
+		m.ResetBudgetMib()
+		return nil
+	case workspace.FieldMemoryMib:
+		m.ResetMemoryMib()
+		return nil
+	case workspace.FieldImage:
+		m.ResetImage()
+		return nil
+	case workspace.FieldNetwork:
+		m.ResetNetwork()
+		return nil
+	case workspace.FieldAutostart:
+		m.ResetAutostart()
+		return nil
+	case workspace.FieldDisableExchange:
+		m.ResetDisableExchange()
+		return nil
+	}
+	return fmt.Errorf("unknown Workspace field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *WorkspaceMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *WorkspaceMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *WorkspaceMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *WorkspaceMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *WorkspaceMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *WorkspaceMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *WorkspaceMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown Workspace unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *WorkspaceMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown Workspace edge %s", name)
 }

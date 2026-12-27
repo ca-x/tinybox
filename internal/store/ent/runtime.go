@@ -7,6 +7,7 @@ import (
 
 	"github.com/ca-x/tinybox/internal/store/ent/instance"
 	"github.com/ca-x/tinybox/internal/store/ent/schema"
+	"github.com/ca-x/tinybox/internal/store/ent/workspace"
 )
 
 // The init function reads all schema descriptors with runtime code
@@ -51,20 +52,90 @@ func init() {
 			return nil
 		}
 	}()
+	// instanceDescImage is the schema descriptor for image field.
+	instanceDescImage := instanceFields[3].Descriptor()
+	// instance.DefaultImage holds the default value on creation for the image field.
+	instance.DefaultImage = instanceDescImage.Default.(string)
+	// instanceDescDisableExchange is the schema descriptor for disable_exchange field.
+	instanceDescDisableExchange := instanceFields[4].Descriptor()
+	// instance.DefaultDisableExchange holds the default value on creation for the disable_exchange field.
+	instance.DefaultDisableExchange = instanceDescDisableExchange.Default.(bool)
+	// instanceDescRevision is the schema descriptor for revision field.
+	instanceDescRevision := instanceFields[5].Descriptor()
+	// instance.DefaultRevision holds the default value on creation for the revision field.
+	instance.DefaultRevision = instanceDescRevision.Default.(int)
 	// instanceDescNetwork is the schema descriptor for network field.
-	instanceDescNetwork := instanceFields[3].Descriptor()
+	instanceDescNetwork := instanceFields[6].Descriptor()
 	// instance.DefaultNetwork holds the default value on creation for the network field.
 	instance.DefaultNetwork = instanceDescNetwork.Default.(bool)
 	// instanceDescAutostart is the schema descriptor for autostart field.
-	instanceDescAutostart := instanceFields[4].Descriptor()
+	instanceDescAutostart := instanceFields[7].Descriptor()
 	// instance.DefaultAutostart holds the default value on creation for the autostart field.
 	instance.DefaultAutostart = instanceDescAutostart.Default.(bool)
 	// instanceDescCreatedAt is the schema descriptor for created_at field.
-	instanceDescCreatedAt := instanceFields[5].Descriptor()
+	instanceDescCreatedAt := instanceFields[8].Descriptor()
 	// instance.DefaultCreatedAt holds the default value on creation for the created_at field.
 	instance.DefaultCreatedAt = instanceDescCreatedAt.Default.(func() time.Time)
 	// instanceDescID is the schema descriptor for id field.
 	instanceDescID := instanceFields[0].Descriptor()
 	// instance.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	instance.IDValidator = instanceDescID.Validators[0].(func(string) error)
+	workspaceFields := schema.Workspace{}.Fields()
+	_ = workspaceFields
+	// workspaceDescRevision is the schema descriptor for revision field.
+	workspaceDescRevision := workspaceFields[1].Descriptor()
+	// workspace.DefaultRevision holds the default value on creation for the revision field.
+	workspace.DefaultRevision = workspaceDescRevision.Default.(int)
+	// workspaceDescBudgetMib is the schema descriptor for budget_mib field.
+	workspaceDescBudgetMib := workspaceFields[2].Descriptor()
+	// workspace.BudgetMibValidator is a validator for the "budget_mib" field. It is called by the builders before save.
+	workspace.BudgetMibValidator = func() func(int) error {
+		validators := workspaceDescBudgetMib.Validators
+		fns := [...]func(int) error{
+			validators[0].(func(int) error),
+			validators[1].(func(int) error),
+		}
+		return func(budget_mib int) error {
+			for _, fn := range fns {
+				if err := fn(budget_mib); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// workspaceDescMemoryMib is the schema descriptor for memory_mib field.
+	workspaceDescMemoryMib := workspaceFields[3].Descriptor()
+	// workspace.MemoryMibValidator is a validator for the "memory_mib" field. It is called by the builders before save.
+	workspace.MemoryMibValidator = func() func(int) error {
+		validators := workspaceDescMemoryMib.Validators
+		fns := [...]func(int) error{
+			validators[0].(func(int) error),
+			validators[1].(func(int) error),
+		}
+		return func(memory_mib int) error {
+			for _, fn := range fns {
+				if err := fn(memory_mib); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// workspaceDescImage is the schema descriptor for image field.
+	workspaceDescImage := workspaceFields[4].Descriptor()
+	// workspace.DefaultImage holds the default value on creation for the image field.
+	workspace.DefaultImage = workspaceDescImage.Default.(string)
+	// workspaceDescNetwork is the schema descriptor for network field.
+	workspaceDescNetwork := workspaceFields[5].Descriptor()
+	// workspace.DefaultNetwork holds the default value on creation for the network field.
+	workspace.DefaultNetwork = workspaceDescNetwork.Default.(bool)
+	// workspaceDescAutostart is the schema descriptor for autostart field.
+	workspaceDescAutostart := workspaceFields[6].Descriptor()
+	// workspace.DefaultAutostart holds the default value on creation for the autostart field.
+	workspace.DefaultAutostart = workspaceDescAutostart.Default.(bool)
+	// workspaceDescDisableExchange is the schema descriptor for disable_exchange field.
+	workspaceDescDisableExchange := workspaceFields[7].Descriptor()
+	// workspace.DefaultDisableExchange holds the default value on creation for the disable_exchange field.
+	workspace.DefaultDisableExchange = workspaceDescDisableExchange.Default.(bool)
 }

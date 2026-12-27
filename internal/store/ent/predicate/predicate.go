@@ -8,3 +8,6 @@ import (
 
 // Instance is the predicate function for instance builders.
 type Instance func(*sql.Selector)
+
+// Workspace is the predicate function for workspace builders.
+type Workspace func(*sql.Selector)

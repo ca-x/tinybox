@@ -74,6 +74,21 @@ func MemoryMib(v int) predicate.Instance {
 	return predicate.Instance(sql.FieldEQ(FieldMemoryMib, v))
 }
 
+// Image applies equality check predicate on the "image" field. It's identical to ImageEQ.
+func Image(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldEQ(FieldImage, v))
+}
+
+// DisableExchange applies equality check predicate on the "disable_exchange" field. It's identical to DisableExchangeEQ.
+func DisableExchange(v bool) predicate.Instance {
+	return predicate.Instance(sql.FieldEQ(FieldDisableExchange, v))
+}
+
+// Revision applies equality check predicate on the "revision" field. It's identical to RevisionEQ.
+func Revision(v int) predicate.Instance {
+	return predicate.Instance(sql.FieldEQ(FieldRevision, v))
+}
+
 // Network applies equality check predicate on the "network" field. It's identical to NetworkEQ.
 func Network(v bool) predicate.Instance {
 	return predicate.Instance(sql.FieldEQ(FieldNetwork, v))
@@ -192,6 +207,121 @@ func MemoryMibLT(v int) predicate.Instance {
 // MemoryMibLTE applies the LTE predicate on the "memory_mib" field.
 func MemoryMibLTE(v int) predicate.Instance {
 	return predicate.Instance(sql.FieldLTE(FieldMemoryMib, v))
+}
+
+// ImageEQ applies the EQ predicate on the "image" field.
+func ImageEQ(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldEQ(FieldImage, v))
+}
+
+// ImageNEQ applies the NEQ predicate on the "image" field.
+func ImageNEQ(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldNEQ(FieldImage, v))
+}
+
+// ImageIn applies the In predicate on the "image" field.
+func ImageIn(vs ...string) predicate.Instance {
+	return predicate.Instance(sql.FieldIn(FieldImage, vs...))
+}
+
+// ImageNotIn applies the NotIn predicate on the "image" field.
+func ImageNotIn(vs ...string) predicate.Instance {
+	return predicate.Instance(sql.FieldNotIn(FieldImage, vs...))
+}
+
+// ImageGT applies the GT predicate on the "image" field.
+func ImageGT(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldGT(FieldImage, v))
+}
+
+// ImageGTE applies the GTE predicate on the "image" field.
+func ImageGTE(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldGTE(FieldImage, v))
+}
+
+// ImageLT applies the LT predicate on the "image" field.
+func ImageLT(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldLT(FieldImage, v))
+}
+
+// ImageLTE applies the LTE predicate on the "image" field.
+func ImageLTE(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldLTE(FieldImage, v))
+}
+
+// ImageContains applies the Contains predicate on the "image" field.
+func ImageContains(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldContains(FieldImage, v))
+}
+
+// ImageHasPrefix applies the HasPrefix predicate on the "image" field.
+func ImageHasPrefix(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldHasPrefix(FieldImage, v))
+}
+
+// ImageHasSuffix applies the HasSuffix predicate on the "image" field.
+func ImageHasSuffix(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldHasSuffix(FieldImage, v))
+}
+
+// ImageEqualFold applies the EqualFold predicate on the "image" field.
+func ImageEqualFold(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldEqualFold(FieldImage, v))
+}
+
+// ImageContainsFold applies the ContainsFold predicate on the "image" field.
+func ImageContainsFold(v string) predicate.Instance {
+	return predicate.Instance(sql.FieldContainsFold(FieldImage, v))
+}
+
+// DisableExchangeEQ applies the EQ predicate on the "disable_exchange" field.
+func DisableExchangeEQ(v bool) predicate.Instance {
+	return predicate.Instance(sql.FieldEQ(FieldDisableExchange, v))
+}
+
+// DisableExchangeNEQ applies the NEQ predicate on the "disable_exchange" field.
+func DisableExchangeNEQ(v bool) predicate.Instance {
+	return predicate.Instance(sql.FieldNEQ(FieldDisableExchange, v))
+}
+
+// RevisionEQ applies the EQ predicate on the "revision" field.
+func RevisionEQ(v int) predicate.Instance {
+	return predicate.Instance(sql.FieldEQ(FieldRevision, v))
+}
+
+// RevisionNEQ applies the NEQ predicate on the "revision" field.
+func RevisionNEQ(v int) predicate.Instance {
+	return predicate.Instance(sql.FieldNEQ(FieldRevision, v))
+}
+
+// RevisionIn applies the In predicate on the "revision" field.
+func RevisionIn(vs ...int) predicate.Instance {
+	return predicate.Instance(sql.FieldIn(FieldRevision, vs...))
+}
+
+// RevisionNotIn applies the NotIn predicate on the "revision" field.
+func RevisionNotIn(vs ...int) predicate.Instance {
+	return predicate.Instance(sql.FieldNotIn(FieldRevision, vs...))
+}
+
+// RevisionGT applies the GT predicate on the "revision" field.
+func RevisionGT(v int) predicate.Instance {
+	return predicate.Instance(sql.FieldGT(FieldRevision, v))
+}
+
+// RevisionGTE applies the GTE predicate on the "revision" field.
+func RevisionGTE(v int) predicate.Instance {
+	return predicate.Instance(sql.FieldGTE(FieldRevision, v))
+}
+
+// RevisionLT applies the LT predicate on the "revision" field.
+func RevisionLT(v int) predicate.Instance {
+	return predicate.Instance(sql.FieldLT(FieldRevision, v))
+}
+
+// RevisionLTE applies the LTE predicate on the "revision" field.
+func RevisionLTE(v int) predicate.Instance {
+	return predicate.Instance(sql.FieldLTE(FieldRevision, v))
 }
 
 // NetworkEQ applies the EQ predicate on the "network" field.

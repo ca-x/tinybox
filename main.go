@@ -25,12 +25,14 @@ func env(name, fallback string) string {
 	}
 	return fallback
 }
+
 func main() {
 	if err := run(); err != nil {
 		slog.Error("tinybox", "error", err)
 		os.Exit(1)
 	}
 }
+
 func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
@@ -42,7 +44,12 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	m, err := vm.Open(ctx, vm.Config{Data: env("TINYBOX_DATA", "data"), Guest: env("TINYBOX_GUEST", "guest"), Exchange: os.Getenv("TINYBOX_EXCHANGE"), Budget: budget})
+	m, err := vm.Open(ctx, vm.Config{
+		Data:     env("TINYBOX_DATA", "data"),
+		Guest:    env("TINYBOX_GUEST", "guest"),
+		Exchange: os.Getenv("TINYBOX_EXCHANGE"),
+		Budget:   budget,
+	})
 	if err != nil {
 		return err
 	}
@@ -51,11 +58,28 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	server := &http.Server{Addr: env("TINYBOX_ADDR", "127.0.0.1:8080"), Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384}
-	go func() { <-ctx.Done(); _ = server.Close() }()
-	slog.Info("TinyBox ready", "addr", server.Addr, "budget_mib", budget)
+	server := &http.Server{
+		Addr:              env("TINYBOX_ADDR", "127.0.0.1:8080"),
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    16384,
+	}
+	drained := make(chan struct{})
+	go func() {
+		defer close(drained)
+		<-ctx.Done()
+		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := server.Shutdown(shutdown); err != nil {
+			_ = server.Close()
+		}
+	}()
+	slog.Info("TinyBox ready", "addr", server.Addr)
 	if err := server.ListenAndServe(); err != http.ErrServerClosed {
 		return err
 	}
+	<-drained
 	return nil
 }

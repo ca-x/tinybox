@@ -32,6 +32,48 @@ func (_c *InstanceCreate) SetMemoryMib(v int) *InstanceCreate {
 	return _c
 }
 
+// SetImage sets the "image" field.
+func (_c *InstanceCreate) SetImage(v string) *InstanceCreate {
+	_c.mutation.SetImage(v)
+	return _c
+}
+
+// SetNillableImage sets the "image" field if the given value is not nil.
+func (_c *InstanceCreate) SetNillableImage(v *string) *InstanceCreate {
+	if v != nil {
+		_c.SetImage(*v)
+	}
+	return _c
+}
+
+// SetDisableExchange sets the "disable_exchange" field.
+func (_c *InstanceCreate) SetDisableExchange(v bool) *InstanceCreate {
+	_c.mutation.SetDisableExchange(v)
+	return _c
+}
+
+// SetNillableDisableExchange sets the "disable_exchange" field if the given value is not nil.
+func (_c *InstanceCreate) SetNillableDisableExchange(v *bool) *InstanceCreate {
+	if v != nil {
+		_c.SetDisableExchange(*v)
+	}
+	return _c
+}
+
+// SetRevision sets the "revision" field.
+func (_c *InstanceCreate) SetRevision(v int) *InstanceCreate {
+	_c.mutation.SetRevision(v)
+	return _c
+}
+
+// SetNillableRevision sets the "revision" field if the given value is not nil.
+func (_c *InstanceCreate) SetNillableRevision(v *int) *InstanceCreate {
+	if v != nil {
+		_c.SetRevision(*v)
+	}
+	return _c
+}
+
 // SetNetwork sets the "network" field.
 func (_c *InstanceCreate) SetNetwork(v bool) *InstanceCreate {
 	_c.mutation.SetNetwork(v)
@@ -115,6 +157,18 @@ func (_c *InstanceCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *InstanceCreate) defaults() {
+	if _, ok := _c.mutation.Image(); !ok {
+		v := instance.DefaultImage
+		_c.mutation.SetImage(v)
+	}
+	if _, ok := _c.mutation.DisableExchange(); !ok {
+		v := instance.DefaultDisableExchange
+		_c.mutation.SetDisableExchange(v)
+	}
+	if _, ok := _c.mutation.Revision(); !ok {
+		v := instance.DefaultRevision
+		_c.mutation.SetRevision(v)
+	}
 	if _, ok := _c.mutation.Network(); !ok {
 		v := instance.DefaultNetwork
 		_c.mutation.SetNetwork(v)
@@ -146,6 +200,15 @@ func (_c *InstanceCreate) check() error {
 		if err := instance.MemoryMibValidator(v); err != nil {
 			return &ValidationError{Name: "memory_mib", err: fmt.Errorf(`ent: validator failed for field "Instance.memory_mib": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.Image(); !ok {
+		return &ValidationError{Name: "image", err: errors.New(`ent: missing required field "Instance.image"`)}
+	}
+	if _, ok := _c.mutation.DisableExchange(); !ok {
+		return &ValidationError{Name: "disable_exchange", err: errors.New(`ent: missing required field "Instance.disable_exchange"`)}
+	}
+	if _, ok := _c.mutation.Revision(); !ok {
+		return &ValidationError{Name: "revision", err: errors.New(`ent: missing required field "Instance.revision"`)}
 	}
 	if _, ok := _c.mutation.Network(); !ok {
 		return &ValidationError{Name: "network", err: errors.New(`ent: missing required field "Instance.network"`)}
@@ -203,6 +266,18 @@ func (_c *InstanceCreate) createSpec() (*Instance, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.MemoryMib(); ok {
 		_spec.SetField(instance.FieldMemoryMib, field.TypeInt, value)
 		_node.MemoryMib = value
+	}
+	if value, ok := _c.mutation.Image(); ok {
+		_spec.SetField(instance.FieldImage, field.TypeString, value)
+		_node.Image = value
+	}
+	if value, ok := _c.mutation.DisableExchange(); ok {
+		_spec.SetField(instance.FieldDisableExchange, field.TypeBool, value)
+		_node.DisableExchange = value
+	}
+	if value, ok := _c.mutation.Revision(); ok {
+		_spec.SetField(instance.FieldRevision, field.TypeInt, value)
+		_node.Revision = value
 	}
 	if value, ok := _c.mutation.Network(); ok {
 		_spec.SetField(instance.FieldNetwork, field.TypeBool, value)

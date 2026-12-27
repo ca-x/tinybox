@@ -30,43 +30,49 @@ var (
 	ErrRunning  = errors.New("请先停止实例")
 	ErrCapacity = errors.New("运行中实例的总内存超出预算，请先停止其他实例")
 	ErrMissing  = errors.New("实例不存在")
+	validID     = regexp.MustCompile(`^[A-Z2-7]{26,}$`)
 	validName   = regexp.MustCompile(`^[\p{L}\p{N}_-]{1,32}$`)
 )
 
 type Spec struct {
-	Name      string `json:"name"`
-	Memory    int    `json:"memory_mib"`
-	Network   bool   `json:"network"`
-	Autostart bool   `json:"autostart"`
+	Defaults
+	Name     string `json:"name"`
+	Revision int    `json:"revision"`
 }
+
 type Status struct {
 	Spec
 	ID        string     `json:"id"`
 	Running   bool       `json:"running"`
 	StartedAt *time.Time `json:"started_at,omitempty"`
 }
+
 type Config struct {
 	Data, Guest, Exchange string
 	Budget                int
 }
+
 type boot struct {
 	pool   *pty.Pool
 	mounts []*linux.HostDir
 	memory int
 	since  time.Time
 }
+
 type Manager struct {
-	mu     sync.Mutex
-	cfg    Config
-	lock   *os.File
-	db     *ent.Client
-	image  *oci.Image
-	active map[string]*boot
+	mu       sync.Mutex
+	cfg      Config
+	lock     *os.File
+	db       *ent.Client
+	images   map[string]*oci.Image
+	importMu sync.Mutex
+	prefs    Preferences
+	active   map[string]*boot
 }
 
 func Open(ctx context.Context, cfg Config) (*Manager, error) {
-	if cfg.Budget < 256 {
-		return nil, errors.New("memory budget must be at least 256 MiB")
+	if cfg.Budget < 256 || cfg.Budget > 65536 {
+		return nil, ErrBudget
 	}
 	if err := os.MkdirAll(filepath.Join(cfg.Data, "workspaces"), 0700); err != nil {
 		return nil, err
@@ -94,9 +100,16 @@ func Open(ctx context.Context, cfg Config) (*Manager, error) {
 	if err = m.db.Schema.Create(ctx); err != nil {
 		return nil, err
 	}
-	m.image, err = oci.Load(cfg.Guest, oci.Options{CacheDir: filepath.Join(cfg.Data, "cache")})
+	m.images = make(map[string]*oci.Image)
+	m.images["alpine"], err = oci.Load(cfg.Guest, oci.Options{CacheDir: filepath.Join(cfg.Data, "cache")})
 	if err != nil {
 		return nil, fmt.Errorf("load guest (run scripts/guest.sh): %w", err)
+	}
+	if err = m.loadImages(); err != nil {
+		return nil, err
+	}
+	if err = m.loadPreferences(ctx); err != nil {
+		return nil, err
 	}
 	boxes, err := m.db.Instance.Query().Where(instance.Autostart(true)).Order(instance.ByCreatedAt()).All(ctx)
 	if err != nil {
@@ -110,31 +123,45 @@ func Open(ctx context.Context, cfg Config) (*Manager, error) {
 	ok = true
 	return m, nil
 }
+
 func (m *Manager) Close() {
+	m.importMu.Lock()
+	defer m.importMu.Unlock()
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for id := range m.active {
 		m.stop(id)
 	}
-	if m.image != nil {
-		m.image.Close()
+	for _, img := range m.images {
+		if img != nil {
+			img.Close()
+		}
 	}
 	if m.db != nil {
 		m.db.Close()
 	}
 	m.lock.Close()
 }
+
 func (m *Manager) status(b *ent.Instance) Status {
-	s := Status{Spec: Spec{b.Name, b.MemoryMib, b.Network, b.Autostart}, ID: b.ID}
+	s := Status{ID: b.ID, Spec: Spec{
+		Name: b.Name, Revision: b.Revision,
+		Defaults: Defaults{Image: b.Image, Memory: b.MemoryMib, Network: b.Network, Autostart: b.Autostart, DisableExchange: b.DisableExchange},
+	}}
 	if r := m.active[b.ID]; r != nil {
 		s.Running = true
 		s.StartedAt = &r.since
 	}
 	return s
 }
+
 func (m *Manager) List(ctx context.Context) ([]Status, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	return m.list(ctx)
+}
+
+func (m *Manager) list(ctx context.Context) ([]Status, error) {
 	boxes, err := m.db.Instance.Query().Order(instance.ByCreatedAt()).All(ctx)
 	if err != nil {
 		return nil, err
@@ -145,13 +172,20 @@ func (m *Manager) List(ctx context.Context) ([]Status, error) {
 	}
 	return result, nil
 }
+
 func (m *Manager) Create(ctx context.Context, s Spec) (Status, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if !validName.MatchString(s.Name) || s.Memory < 256 || s.Memory > 2048 {
+	if s.Image == "" {
+		s.Image = "alpine"
+	}
+	if err := m.validate(s.Defaults); err != nil {
+		return Status{}, err
+	}
+	if !validName.MatchString(s.Name) {
 		return Status{}, ErrInvalid
 	}
-	b, err := m.db.Instance.Create().SetID(rand.Text()).SetName(s.Name).SetMemoryMib(s.Memory).SetNetwork(s.Network).SetAutostart(s.Autostart).Save(ctx)
+	b, err := m.db.Instance.Create().SetID(rand.Text()).SetImage(s.Image).SetDisableExchange(s.DisableExchange).SetName(s.Name).SetMemoryMib(s.Memory).SetNetwork(s.Network).SetAutostart(s.Autostart).Save(ctx)
 	if ent.IsConstraintError(err) {
 		return Status{}, ErrExists
 	}
@@ -160,6 +194,7 @@ func (m *Manager) Create(ctx context.Context, s Spec) (Status, error) {
 	}
 	return m.status(b), nil
 }
+
 func (m *Manager) Change(ctx context.Context, id, action string) (Status, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -180,7 +215,7 @@ func (m *Manager) Change(ctx context.Context, id, action string) (Status, error)
 	case "start":
 		err = m.start(ctx, b)
 	case "autostart", "manual":
-		b, err = b.Update().SetAutostart(action == "autostart").Save(ctx)
+		b, err = b.Update().AddRevision(1).SetAutostart(action == "autostart").Save(ctx)
 	case "delete":
 		if m.active[id] != nil {
 			return Status{}, ErrRunning
@@ -195,6 +230,7 @@ func (m *Manager) Change(ctx context.Context, id, action string) (Status, error)
 	}
 	return m.status(b), nil
 }
+
 func (m *Manager) Terminal(id string) *pty.Pool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -203,12 +239,13 @@ func (m *Manager) Terminal(id string) *pty.Pool {
 	}
 	return nil
 }
-func (m *Manager) Budget() int    { return m.cfg.Budget }
-func (m *Manager) Exchange() bool { return m.cfg.Exchange != "" }
 
 // Open both components without following links, and hand go-linux a pinned
 // directory. A rename in the NAS file manager must not retarget a guest.
 func mount(parent, id string) (*linux.HostDir, error) {
+	if !validID.MatchString(id) {
+		return nil, ErrInvalid
+	}
 	if err := os.MkdirAll(parent, 0700); err != nil {
 		return nil, err
 	}
@@ -228,21 +265,43 @@ func mount(parent, id string) (*linux.HostDir, error) {
 	defer syscall.Close(sub)
 	return linux.OpenHostDir("/proc/self/fd/" + strconv.Itoa(sub))
 }
+
+// Port-only Allow rules in go-linux also allow UDP. Decide again on the
+// actual destination, not the name returned by a previous DNS lookup.
+func permitWeb(_ context.Context, to guestnet.Destination) bool {
+	if to.Network == "" {
+		return len(to.Names) != 0 // resolver request; no connection yet
+	}
+	return to.Network == "tcp" && (to.Port == 80 || to.Port == 443) && !guestnet.IsPrivate(to.Addr.Unmap())
+}
+
 func (m *Manager) start(ctx context.Context, b *ent.Instance) error {
 	if m.active[b.ID] != nil {
 		return nil
 	}
-	free := m.cfg.Budget
-	for _, r := range m.active {
-		free -= r.memory
+	image := m.images[b.Image]
+	if image == nil {
+		return ErrImageMissing
 	}
+	free := m.prefs.Budget - m.allocated()
 	if b.MemoryMib > free {
 		return ErrCapacity
 	}
-	cfg := linux.Config{Image: m.image, Limits: linux.Limits{MemoryBytes: uint64(b.MemoryMib) << 20, CPUs: 1, MaxExecOutputBytes: 1 << 20}, System: linux.SystemConfig{RandomizeAddresses: true},
-		Process: linux.ProcessConfig{WorkDir: "/workspace", Env: []string{"HOME=/workspace", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "PS1=\\[\x1b[38;5;215m\\]" + b.Name + "\\[\x1b[0m\\] \\w # "}}}
+	cfg := linux.Config{
+		Image:  image,
+		Limits: linux.Limits{MemoryBytes: uint64(b.MemoryMib) << 20, CPUs: 1, MaxExecOutputBytes: 1 << 20},
+		System: linux.SystemConfig{RandomizeAddresses: true},
+		Process: linux.ProcessConfig{
+			WorkDir: "/workspace",
+			Env: []string{
+				"HOME=/workspace",
+				"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+				"PS1=" + b.Name + " # ",
+			},
+		},
+	}
 	if b.Network {
-		cfg.Network.Allow = []*guestnet.AllowPolicy{guestnet.AllowAll().Port(80, 443)}
+		cfg.Network.Permit = permitWeb
 	}
 	run := &boot{memory: b.MemoryMib}
 	defer func() {
@@ -251,7 +310,7 @@ func (m *Manager) start(ctx context.Context, b *ent.Instance) error {
 		}
 	}()
 	for _, pair := range [][2]string{{"/workspace", filepath.Join(m.cfg.Data, "workspaces")}, {"/exchange", m.cfg.Exchange}} {
-		if pair[1] == "" {
+		if pair[1] == "" || pair[0] == "/exchange" && b.DisableExchange {
 			continue
 		}
 		dir, err := mount(pair[1], b.ID)
@@ -268,17 +327,15 @@ func (m *Manager) start(ctx context.Context, b *ent.Instance) error {
 	run.pool = &pty.Pool{Machine: machine}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	res, err := machine.Exec(ctx, "/bin/sh", "-c", "test -w /workspace && test -r /etc/alpine-release")
-	if err != nil {
-		return err
-	}
-	if res.ExitCode != 0 {
-		return errors.New("guest readiness check failed")
+	res, err := machine.Exec(ctx, "/bin/sh", "-c", "test -w /workspace")
+	if err != nil || res.ExitCode != 0 {
+		return ErrShell
 	}
 	run.since = time.Now().UTC()
 	m.active[b.ID] = run
 	return nil
 }
+
 func (b *boot) close() error {
 	var err error
 	if b.pool != nil {
@@ -290,6 +347,7 @@ func (b *boot) close() error {
 	}
 	return err
 }
+
 func (m *Manager) stop(id string) error {
 	if r := m.active[id]; r != nil {
 		delete(m.active, id)

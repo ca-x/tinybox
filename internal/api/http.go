@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
@@ -16,22 +17,31 @@ import (
 	"github.com/ca-x/tinybox/internal/vm"
 )
 
+type loginSession struct {
+	ctx    context.Context
+	revoke context.CancelFunc
+}
+
 type Server struct {
 	manager           *vm.Manager
 	token, gatewayKey string
 	mu                sync.Mutex
-	sessions          map[string]time.Time
+	sessions          map[string]loginSession
 }
 
 func New(manager *vm.Manager, web fs.FS, token, gatewayKey string) (http.Handler, error) {
 	if (token == "" && gatewayKey == "") || (token != "" && len(token) < 16) || (gatewayKey != "" && len(gatewayKey) < 32) {
 		return nil, errors.New("configure TINYBOX_TOKEN (at least 16 characters) or an independent trusted gateway key")
 	}
-	s := &Server{manager: manager, token: token, gatewayKey: gatewayKey, sessions: make(map[string]time.Time)}
+	s := &Server{manager: manager, token: token, gatewayKey: gatewayKey, sessions: make(map[string]loginSession)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("POST /api/v1/login", s.login)
 	mux.HandleFunc("POST /api/v1/logout", s.logout)
+	mux.HandleFunc("PUT /api/v1/settings", s.protect(s.settings))
+	mux.HandleFunc("POST /api/v1/images/{name}", s.protect(s.importImage))
+	mux.HandleFunc("DELETE /api/v1/images/{name}", s.protect(s.removeImage))
+	mux.HandleFunc("PUT /api/v1/instances/{id}", s.protect(s.create))
 	mux.HandleFunc("GET /api/v1/instances", s.protect(s.list))
 	mux.HandleFunc("POST /api/v1/instances", s.protect(s.create))
 	mux.HandleFunc("POST /api/v1/instances/{id}/{action}", s.protect(s.change))
@@ -47,19 +57,22 @@ func New(manager *vm.Manager, web fs.FS, token, gatewayKey string) (http.Handler
 		mux.ServeHTTP(w, r)
 	})), nil
 }
+
 func reply(w http.ResponseWriter, code int, data any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(data)
 }
+
 func fail(w http.ResponseWriter, code int, message string) {
 	reply(w, code, map[string]string{"error": message})
 }
+
 func report(w http.ResponseWriter, err error) {
 	switch err {
-	case vm.ErrInvalid:
+	case vm.ErrInvalid, vm.ErrBudget, vm.ErrImageName, vm.ErrImageArchive, vm.ErrImagePlatform, vm.ErrShell:
 		fail(w, 400, err.Error())
-	case vm.ErrExists, vm.ErrRunning, vm.ErrCapacity:
+	case vm.ErrExists, vm.ErrRunning, vm.ErrCapacity, vm.ErrImageMissing, vm.ErrImageBusy, vm.ErrImageDuplicate, vm.ErrImageUsed, vm.ErrStale:
 		fail(w, 409, err.Error())
 	case vm.ErrMissing:
 		fail(w, 404, err.Error())
@@ -68,9 +81,11 @@ func report(w http.ResponseWriter, err error) {
 		fail(w, 500, "操作失败，请查看服务端日志")
 	}
 }
+
 func matches(key, provided string) bool {
 	return key != "" && subtle.ConstantTimeCompare([]byte(key), []byte(provided)) == 1
 }
+
 func (s *Server) bearer(r *http.Request) bool {
 	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	return ok && matches(s.token, token)
@@ -84,18 +99,41 @@ func sessionID(r *http.Request) string {
 	}
 	return ""
 }
+
 func (s *Server) protect(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if s.bearer(r) {
+			next(w, r)
+			return
+		}
 		s.mu.Lock()
-		expires := s.sessions[sessionID(r)]
+		session, ok := s.sessions[sessionID(r)]
 		s.mu.Unlock()
-		if !s.bearer(r) && time.Now().After(expires) {
+		if !ok || session.ctx.Err() != nil {
+			if s.gatewayKey != "" {
+				w.Header().Set("X-TinyBox-Login", "gateway")
+			}
 			fail(w, 401, "请使用访问密钥登录")
 			return
 		}
-		next(w, r)
+		// A hijacked WebSocket can outlive the HTTP request that logged in.
+		// A logout or session rotation must also disconnect existing tabs.
+		ctx, cancel := context.WithCancel(r.Context())
+		defer cancel()
+		stop := context.AfterFunc(session.ctx, cancel)
+		defer stop()
+		next(w, r.WithContext(ctx))
 	}
 }
+
+// Caller holds s.mu.
+func (s *Server) revoke(id string) {
+	if session, ok := s.sessions[id]; ok {
+		session.revoke()
+		delete(s.sessions, id)
+	}
+}
+
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	// Only the authenticated LPK request hook knows this key. Never trust an
 	// identity header, forwarded proto, or a browser-provided user name alone.
@@ -106,10 +144,10 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	delete(s.sessions, sessionID(r))
-	for k, exp := range s.sessions {
-		if time.Now().After(exp) {
-			delete(s.sessions, k)
+	s.revoke(sessionID(r))
+	for k, session := range s.sessions {
+		if session.ctx.Err() != nil {
+			s.revoke(k)
 		}
 	}
 	if len(s.sessions) >= 128 {
@@ -117,31 +155,85 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := rand.Text()
-	s.sessions[id] = time.Now().Add(12 * time.Hour)
+	ctx, revoke := context.WithTimeout(context.Background(), 12*time.Hour)
+	s.sessions[id] = loginSession{ctx, revoke}
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: id, Path: "/api/v1", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: gateway || r.TLS != nil || strings.HasPrefix(r.Header.Get("Origin"), "https://"), MaxAge: 43200})
 	w.WriteHeader(204)
 }
+
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
-	delete(s.sessions, sessionID(r))
+	s.revoke(sessionID(r))
 	s.mu.Unlock()
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Path: "/api/v1", HttpOnly: true, MaxAge: -1})
 	w.WriteHeader(204)
 }
+
 func (s *Server) list(w http.ResponseWriter, r *http.Request) {
-	boxes, err := s.manager.List(r.Context())
+	fleet, err := s.manager.Fleet(r.Context())
 	if err != nil {
 		report(w, err)
 		return
 	}
-	reply(w, 200, map[string]any{"instances": boxes, "budget_mib": s.manager.Budget(), "exchange": s.manager.Exchange(), "lazycat": s.gatewayKey != ""})
+	fleet.Lazycat = s.gatewayKey != ""
+	reply(w, 200, fleet)
 }
-func (s *Server) create(w http.ResponseWriter, r *http.Request) {
-	var spec vm.Spec
+
+func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
 	d.DisallowUnknownFields()
-	if d.Decode(&spec) != nil || d.Decode(new(any)) != io.EOF {
-		fail(w, 400, "实例参数无效")
+	if d.Decode(v) != nil || d.Decode(new(any)) != io.EOF {
+		fail(w, 400, "配置参数无效")
+		return false
+	}
+	return true
+}
+
+func (s *Server) settings(w http.ResponseWriter, r *http.Request) {
+	var p vm.Preferences
+	if !decode(w, r, &p) {
+		return
+	}
+	if err := s.manager.SavePreferences(r.Context(), p); err != nil {
+		report(w, err)
+		return
+	}
+	w.WriteHeader(204)
+}
+
+func (s *Server) importImage(w http.ResponseWriter, r *http.Request) {
+	if r.ContentLength > vm.MaxArchive {
+		fail(w, 413, vm.ErrImageArchive.Error())
+		return
+	}
+	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(10 * time.Minute))
+	if err := s.manager.Import(r.Context(), r.PathValue("name"), http.MaxBytesReader(w, r.Body, vm.MaxArchive)); err != nil {
+		report(w, err)
+		return
+	}
+	w.WriteHeader(204)
+}
+
+func (s *Server) removeImage(w http.ResponseWriter, r *http.Request) {
+	if err := s.manager.RemoveImage(r.Context(), r.PathValue("name")); err != nil {
+		report(w, err)
+		return
+	}
+	w.WriteHeader(204)
+}
+
+func (s *Server) create(w http.ResponseWriter, r *http.Request) {
+	var spec vm.Spec
+	if !decode(w, r, &spec) {
+		return
+	}
+	if r.Method == http.MethodPut {
+		status, err := s.manager.Edit(r.Context(), r.PathValue("id"), spec)
+		if err != nil {
+			report(w, err)
+			return
+		}
+		reply(w, 200, status)
 		return
 	}
 	status, err := s.manager.Create(r.Context(), spec)
@@ -151,6 +243,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 	}
 	reply(w, 201, status)
 }
+
 func (s *Server) change(w http.ResponseWriter, r *http.Request) {
 	action := r.PathValue("action")
 	if r.Method == http.MethodDelete {
@@ -170,6 +263,7 @@ func (s *Server) change(w http.ResponseWriter, r *http.Request) {
 	}
 	reply(w, 200, b)
 }
+
 func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	pool := s.manager.Terminal(r.PathValue("id"))
 	if pool == nil {

@@ -21,6 +21,12 @@ type Instance struct {
 	Name string `json:"name,omitempty"`
 	// MemoryMib holds the value of the "memory_mib" field.
 	MemoryMib int `json:"memory_mib,omitempty"`
+	// Image holds the value of the "image" field.
+	Image string `json:"image,omitempty"`
+	// DisableExchange holds the value of the "disable_exchange" field.
+	DisableExchange bool `json:"disable_exchange,omitempty"`
+	// Revision holds the value of the "revision" field.
+	Revision int `json:"revision,omitempty"`
 	// Network holds the value of the "network" field.
 	Network bool `json:"network,omitempty"`
 	// Autostart holds the value of the "autostart" field.
@@ -35,11 +41,11 @@ func (*Instance) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case instance.FieldNetwork, instance.FieldAutostart:
+		case instance.FieldDisableExchange, instance.FieldNetwork, instance.FieldAutostart:
 			values[i] = new(sql.NullBool)
-		case instance.FieldMemoryMib:
+		case instance.FieldMemoryMib, instance.FieldRevision:
 			values[i] = new(sql.NullInt64)
-		case instance.FieldID, instance.FieldName:
+		case instance.FieldID, instance.FieldName, instance.FieldImage:
 			values[i] = new(sql.NullString)
 		case instance.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -75,6 +81,24 @@ func (_m *Instance) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field memory_mib", values[i])
 			} else if value.Valid {
 				_m.MemoryMib = int(value.Int64)
+			}
+		case instance.FieldImage:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field image", values[i])
+			} else if value.Valid {
+				_m.Image = value.String
+			}
+		case instance.FieldDisableExchange:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field disable_exchange", values[i])
+			} else if value.Valid {
+				_m.DisableExchange = value.Bool
+			}
+		case instance.FieldRevision:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field revision", values[i])
+			} else if value.Valid {
+				_m.Revision = int(value.Int64)
 			}
 		case instance.FieldNetwork:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -135,6 +159,15 @@ func (_m *Instance) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("memory_mib=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MemoryMib))
+	builder.WriteString(", ")
+	builder.WriteString("image=")
+	builder.WriteString(_m.Image)
+	builder.WriteString(", ")
+	builder.WriteString("disable_exchange=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DisableExchange))
+	builder.WriteString(", ")
+	builder.WriteString("revision=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Revision))
 	builder.WriteString(", ")
 	builder.WriteString("network=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Network))

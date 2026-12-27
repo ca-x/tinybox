@@ -1,5 +1,12 @@
 name: Build
-on: [push, workflow_dispatch]
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a GitHub Release for the desktop/nsgo.yaml version
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -7,23 +14,91 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v6
-      - name: Build and test
-        run: docker build -t tinybox:local .
-      - name: Start and boot Alpine as non-root
+      - uses: actions/checkout@v7
+      - run: docker build -t tinybox:local .
+      - name: Boot two boxes and check restart and persistence
+        shell: bash
         run: |
+          set -euo pipefail
           export TINYBOX_TOKEN="$(openssl rand -hex 24)"
+          echo "::add-mask::$TINYBOX_TOKEN"
           trap 'docker compose logs; docker compose down -v' EXIT
           docker compose up --no-build -d
           base=http://127.0.0.1:8080
-          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS "$base/healthz"
+          ready() { curl --retry 20 --retry-all-errors --retry-delay 1 -fsS "$base/healthz"; }
+          ctl() { docker compose exec -T tinybox tinyboxctl "$@"; }
+          ready
           curl -fsS "$base/" | grep TinyBox
-          api=$base/api/v1/instances
-          id=$(curl -fsS -H "Authorization: Bearer $TINYBOX_TOKEN" -d '{"name":"check","memory_mib":256}' "$api" | jq -er .id)
-          curl -fsS -H "Authorization: Bearer $TINYBOX_TOKEN" -X POST "$api/$id/start" | jq -e .running
-          docker save tinybox:local | gzip -1 > tinybox-linux-amd64.tar.gz
+          for name in dev test; do
+            curl -fsS -H "Authorization: Bearer $TINYBOX_TOKEN" -d "{\"name\":\"$name\",\"memory_mib\":256,\"autostart\":true}" "$base/api/v1/instances" | jq -er .id
+            ctl start "$name"
+          done
+          ctl ps
+          ctl exec dev sh -c 'uname -m; cat /etc/alpine-release; echo saved > note'
+          ctl exec test sh -c 'test ! -e note'
+          docker compose restart tinybox
+          ready
+          ctl exec dev cat /workspace/note | grep saved
+          mkdir -p dist
+          cp compose.yaml dist/
+          docker cp "$(docker compose ps -q tinybox):/usr/local/bin/tinyboxctl" dist/tinyboxctl-linux-amd64
+          docker save tinybox:local | gzip -1 > dist/tinybox-linux-amd64.tar.gz
       - uses: actions/upload-artifact@v7
         with:
-          name: tinybox-docker
-          path: tinybox-linux-amd64.tar.gz
+          name: docker
+          path: dist/
+          compression-level: 0
           retention-days: 7
+  desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+      - name: Check terminal contract
+        run: npx --yes @bufbuild/buf@1.76.0 lint
+      - run: cd desktop && go test ./... && go tool nsgo check
+      - run: make desktop
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop
+          path: dist/TinyBox-desktop-linux-amd64.tar.gz
+          retention-days: 7
+  sources:
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: desktop/go.mod
+      - run: bash scripts/sources.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sources
+          path: dist/tinybox-sources.tar.gz
+          compression-level: 0
+          retention-days: 7
+  release:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: [docker, desktop, sources]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish binaries and matching sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(awk '/^version:/ {print $2}' desktop/nsgo.yaml)
+          (cd dist && sha256sum compose.yaml tinyboxctl-linux-amd64 ./*.tar.gz > SHA256SUMS)
+          gh release create "v$version" --target "$GITHUB_SHA" --title "TinyBox v$version" --notes-file docs/release.md dist/*

@@ -19,9 +19,11 @@ import (
 )
 
 type Server struct{ base, key string }
+
 type Box struct {
 	ID      string `json:"id"`
 	Name    string `json:"name"`
+	Image   string `json:"image"`
 	Memory  int    `json:"memory_mib"`
 	Running bool   `json:"running"`
 	Started string `json:"started_at"`
@@ -43,6 +45,7 @@ func New(address, key string) (Server, error) {
 	}
 	return Server{u.Scheme + "://" + u.Host + "/api/v1/instances", strings.TrimSpace(key)}, nil
 }
+
 func (s Server) request(ctx context.Context, method, path string, body io.Reader, dst any) error {
 	ctx, done := context.WithTimeout(ctx, 45*time.Second)
 	defer done()
@@ -62,11 +65,13 @@ func (s Server) request(ctx context.Context, method, path string, body io.Reader
 	}
 	return json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(dst)
 }
+
 func (s Server) List(ctx context.Context) ([]Box, error) {
 	var v struct{ Instances []Box }
 	err := s.request(ctx, "GET", "", nil, &v)
 	return v.Instances, err
 }
+
 func (s Server) Connect(ctx context.Context, b Box) (*Remote, error) {
 	path := "/" + url.PathEscape(b.ID)
 	if !b.Running {
@@ -115,6 +120,7 @@ func (r *Remote) send(f *pb.ClientFrame) error {
 	defer cancel()
 	return r.socket.Write(ctx, websocket.MessageBinary, data)
 }
+
 func (r *Remote) frame(ctx context.Context) (*pb.ServerFrame, error) {
 	kind, data, err := r.socket.Read(ctx)
 	if err != nil {
@@ -129,6 +135,7 @@ func (r *Remote) frame(ctx context.Context) (*pb.ServerFrame, error) {
 	}
 	return &frame, nil
 }
+
 func (r *Remote) Read(b []byte) (int, error) {
 	if len(b) == 0 {
 		return 0, nil
@@ -152,6 +159,7 @@ func (r *Remote) Read(b []byte) (int, error) {
 	}
 	return n, r.send(&pb.ClientFrame{Payload: &pb.ClientFrame_Consumed{Consumed: r.delivered}})
 }
+
 func (r *Remote) Write(b []byte) (int, error) {
 	written := 0
 	for len(b) > 0 {
@@ -164,10 +172,12 @@ func (r *Remote) Write(b []byte) (int, error) {
 	}
 	return written, nil
 }
+
 func (r *Remote) Resize(cols, rows int) error {
 	return r.send(&pb.ClientFrame{Payload: &pb.ClientFrame_Resize{Resize: &pb.Size{Cols: uint32(max(2, min(cols, 1000))), Rows: uint32(max(1, min(rows, 500)))}}})
 }
-func (r *Remote) Close() error { return r.socket.CloseNow() }
+
+func (r *Remote) Close() error { return r.socket.Close(websocket.StatusNormalClosure, "disconnect") }
 
 // Change reconciles the observed boot after a mutation. It never repeats a
 // restart on a timeout: the first call may already have replaced the VM.

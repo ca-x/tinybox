@@ -12,18 +12,19 @@ ENV CGO_ENABLED=0 GOMAXPROCS=4
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY guest/*.json guest/
-COPY scripts/guest.sh scripts/
+COPY scripts/guest.sh scripts/notices.sh scripts/
 RUN sh scripts/guest.sh && chmod 644 guest/* && mkdir -p /rootfs/data /rootfs/tmp && chmod 1777 /rootfs/tmp
 COPY internal/ internal/
 COPY cmd/ cmd/
 COPY gen/ gen/
-COPY main.go .
+COPY main.go THIRD-PARTY.md ./
 COPY --from=web /src/web/dist web/dist
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    go test ./... && go build -ldflags='-s -w' -o /out/tinybox . && \
-    go build -ldflags='-s -w' -o /out/tinyboxctl ./cmd/tinyboxctl
+    sh scripts/notices.sh && go test -trimpath ./... && go build -trimpath -ldflags='-s -w' -o /out/tinybox . && \
+    go build -trimpath -ldflags='-s -w' -o /out/tinyboxctl ./cmd/tinyboxctl
 
 FROM scratch
+LABEL org.opencontainers.image.source="https://github.com/ca-x/tinybox"
 COPY --from=build --chown=65532:65532 /rootfs/ /
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=build /src/guest/ /app/guest/

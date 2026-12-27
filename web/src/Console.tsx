@@ -36,6 +36,7 @@ const endings: Record<string, string> = {
   "terminal limit reached": "终端数已达上限，请两分钟后重试",
   "instance stopped": "实例已停止",
   "session busy": "终端正被占用",
+  "terminal input queue full": "输入超过缓冲上限，终端已断开",
 };
 
 export default function Console({ id }: { id: string }) {
@@ -143,6 +144,15 @@ export default function Console({ id }: { id: string }) {
           return;
         }
         if (f.case === "ready") {
+          if (
+            ready ||
+            !f.value.sessionId ||
+            (sessionId && f.value.sessionId !== sessionId) ||
+            f.value.offset < consumed
+          ) {
+            finish("无法确认原终端会话");
+            return;
+          }
           if (f.value.offset > consumed)
             term.writeln(
               `\r\n[断线期间 ${f.value.offset - consumed} 字节的旧输出已过期]`,
@@ -194,7 +204,7 @@ export default function Console({ id }: { id: string }) {
       live = false;
       clearTimeout(timer);
       observer.disconnect();
-      socket?.close();
+      socket?.close(1000, "disconnect");
       term.dispose();
       terminal.current = null;
     };

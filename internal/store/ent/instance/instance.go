@@ -17,6 +17,12 @@ const (
 	FieldName = "name"
 	// FieldMemoryMib holds the string denoting the memory_mib field in the database.
 	FieldMemoryMib = "memory_mib"
+	// FieldImage holds the string denoting the image field in the database.
+	FieldImage = "image"
+	// FieldDisableExchange holds the string denoting the disable_exchange field in the database.
+	FieldDisableExchange = "disable_exchange"
+	// FieldRevision holds the string denoting the revision field in the database.
+	FieldRevision = "revision"
 	// FieldNetwork holds the string denoting the network field in the database.
 	FieldNetwork = "network"
 	// FieldAutostart holds the string denoting the autostart field in the database.
@@ -32,6 +38,9 @@ var Columns = []string{
 	FieldID,
 	FieldName,
 	FieldMemoryMib,
+	FieldImage,
+	FieldDisableExchange,
+	FieldRevision,
 	FieldNetwork,
 	FieldAutostart,
 	FieldCreatedAt,
@@ -52,6 +61,12 @@ var (
 	NameValidator func(string) error
 	// MemoryMibValidator is a validator for the "memory_mib" field. It is called by the builders before save.
 	MemoryMibValidator func(int) error
+	// DefaultImage holds the default value on creation for the "image" field.
+	DefaultImage string
+	// DefaultDisableExchange holds the default value on creation for the "disable_exchange" field.
+	DefaultDisableExchange bool
+	// DefaultRevision holds the default value on creation for the "revision" field.
+	DefaultRevision int
 	// DefaultNetwork holds the default value on creation for the "network" field.
 	DefaultNetwork bool
 	// DefaultAutostart holds the default value on creation for the "autostart" field.
@@ -78,6 +93,21 @@ func ByName(opts ...sql.OrderTermOption) OrderOption {
 // ByMemoryMib orders the results by the memory_mib field.
 func ByMemoryMib(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMemoryMib, opts...).ToFunc()
+}
+
+// ByImage orders the results by the image field.
+func ByImage(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldImage, opts...).ToFunc()
+}
+
+// ByDisableExchange orders the results by the disable_exchange field.
+func ByDisableExchange(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDisableExchange, opts...).ToFunc()
+}
+
+// ByRevision orders the results by the revision field.
+func ByRevision(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRevision, opts...).ToFunc()
 }
 
 // ByNetwork orders the results by the network field.

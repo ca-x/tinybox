@@ -7,3 +7,6 @@ dev:
   target: native
 build:
   output: dist
+# The parent module is our own transport and generated protocol, not a vendor.
+licenses:
+  allow: [github.com/ca-x/tinybox]

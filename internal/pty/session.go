@@ -32,7 +32,8 @@ type Session struct {
 	id     string
 	cmd    *linux.Cmd
 	in     io.WriteCloser
-	cancel context.CancelFunc
+	input  chan *pb.ClientFrame
+	closed chan struct{}
 	timer  *time.Timer // guarded by Pool.mu
 
 	mu              sync.Mutex
@@ -75,7 +76,7 @@ func (p *Pool) Attach(a *pb.Attach) (*Session, uint64, error) {
 		s.mu.Unlock()
 		s.timer.Stop()
 		s.timer = nil
-		_ = s.cmd.Resize(int(a.Size.Rows), int(a.Size.Cols))
+		_ = s.enqueue(&pb.ClientFrame{Payload: &pb.ClientFrame_Resize{Resize: a.Size}})
 		return s, offset, nil
 	}
 	if a.Offset != 0 {
@@ -93,25 +94,62 @@ func (p *Pool) Attach(a *pb.Attach) (*Session, uint64, error) {
 	if err != nil {
 		return nil, 0, err
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	s := &Session{id: rand.Text(), cmd: cmd, in: input, cancel: cancel, changed: make(chan struct{}), attached: true}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	s := &Session{
+		id: rand.Text(), cmd: cmd, in: input, attached: true,
+		input: make(chan *pb.ClientFrame, 64), closed: make(chan struct{}), changed: make(chan struct{}),
+	}
 	cmd.Stdout = s
 	if err := cmd.Start(ctx); err != nil {
-		cancel()
 		input.Close()
 		return nil, 0, errors.New("guest shell failed")
 	}
 	p.sessions[s.id] = s
+	go s.forwardInput()
 	go func() {
 		_ = cmd.Wait()
 		input.Close()
-		cancel()
 		s.mu.Lock()
 		s.ended = true
 		s.notify()
 		s.mu.Unlock()
 	}()
 	return s, 0, nil
+}
+
+// Release once, when removed from Pool.sessions. Cmd.Start's context is
+// only for startup; cancelling it does not stop a running interactive shell.
+func (s *Session) release() {
+	close(s.closed)
+	s.in.Close()
+	go func() { _ = s.cmd.Signal(linux.SIGHUP) }()
+}
+
+// A guest can stop reading stdin. Never let that block ACKs, output, or
+// connection teardown. The queue holds at most 64 x 16 KiB of input.
+func (s *Session) forwardInput() {
+	for {
+		select {
+		case <-s.closed:
+			return
+		case frame := <-s.input:
+			if size := frame.GetResize(); size != nil {
+				_ = s.cmd.Resize(int(size.Rows), int(size.Cols))
+			} else if _, err := s.in.Write(frame.GetInput()); err != nil {
+				return
+			}
+		}
+	}
+}
+
+func (s *Session) enqueue(frame *pb.ClientFrame) error {
+	select {
+	case s.input <- frame:
+		return nil
+	default:
+		return errors.New("terminal input queue full")
+	}
 }
 
 func (p *Pool) Detach(s *Session, finished bool) {
@@ -126,7 +164,7 @@ func (p *Pool) Detach(s *Session, finished bool) {
 	s.mu.Unlock()
 	if finished {
 		delete(p.sessions, s.id)
-		s.cancel()
+		s.release()
 		return
 	}
 	var timer *time.Timer
@@ -135,7 +173,7 @@ func (p *Pool) Detach(s *Session, finished bool) {
 		defer p.mu.Unlock()
 		if s.timer == timer && p.sessions[s.id] == s {
 			delete(p.sessions, s.id)
-			s.cancel()
+			s.release()
 		}
 	})
 	s.timer = timer
@@ -153,8 +191,7 @@ func (p *Pool) Close() {
 		s.ended = true
 		s.notify()
 		s.mu.Unlock()
-		s.cancel()
-		s.in.Close()
+		s.release()
 	}
 	clear(p.sessions)
 }
@@ -211,12 +248,11 @@ func (s *Session) accept(frame *pb.ClientFrame, sent uint64) error {
 	switch f := frame.Payload.(type) {
 	case *pb.ClientFrame_Input:
 		if len(f.Input) > 0 && len(f.Input) <= chunk {
-			_, err := s.in.Write(f.Input)
-			return err
+			return s.enqueue(frame)
 		}
 	case *pb.ClientFrame_Resize:
 		if valid(f.Resize) {
-			return s.cmd.Resize(int(f.Resize.Rows), int(f.Resize.Cols))
+			return s.enqueue(frame)
 		}
 	case *pb.ClientFrame_Consumed:
 		s.mu.Lock()

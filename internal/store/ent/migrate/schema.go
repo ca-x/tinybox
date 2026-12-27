@@ -13,6 +13,9 @@ var (
 		{Name: "id", Type: field.TypeString},
 		{Name: "name", Type: field.TypeString, Unique: true, Size: 128},
 		{Name: "memory_mib", Type: field.TypeInt},
+		{Name: "image", Type: field.TypeString, Default: "alpine"},
+		{Name: "disable_exchange", Type: field.TypeBool, Default: false},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
 		{Name: "network", Type: field.TypeBool, Default: false},
 		{Name: "autostart", Type: field.TypeBool, Default: false},
 		{Name: "created_at", Type: field.TypeTime},
@@ -23,9 +26,27 @@ var (
 		Columns:    InstancesColumns,
 		PrimaryKey: []*schema.Column{InstancesColumns[0]},
 	}
+	// WorkspacesColumns holds the columns for the "workspaces" table.
+	WorkspacesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "revision", Type: field.TypeInt, Default: 1},
+		{Name: "budget_mib", Type: field.TypeInt},
+		{Name: "memory_mib", Type: field.TypeInt},
+		{Name: "image", Type: field.TypeString, Default: "alpine"},
+		{Name: "network", Type: field.TypeBool, Default: false},
+		{Name: "autostart", Type: field.TypeBool, Default: false},
+		{Name: "disable_exchange", Type: field.TypeBool, Default: false},
+	}
+	// WorkspacesTable holds the schema information for the "workspaces" table.
+	WorkspacesTable = &schema.Table{
+		Name:       "workspaces",
+		Columns:    WorkspacesColumns,
+		PrimaryKey: []*schema.Column{WorkspacesColumns[0]},
+	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		InstancesTable,
+		WorkspacesTable,
 	}
 )
 

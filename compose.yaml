@@ -14,6 +14,6 @@ services:
     tmpfs:
       - /tmp:size=128m
     cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+    security_opt: ["no-new-privileges=true"]
 volumes:
   tinybox-data:

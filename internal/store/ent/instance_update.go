@@ -62,6 +62,55 @@ func (_u *InstanceUpdate) AddMemoryMib(v int) *InstanceUpdate {
 	return _u
 }
 
+// SetImage sets the "image" field.
+func (_u *InstanceUpdate) SetImage(v string) *InstanceUpdate {
+	_u.mutation.SetImage(v)
+	return _u
+}
+
+// SetNillableImage sets the "image" field if the given value is not nil.
+func (_u *InstanceUpdate) SetNillableImage(v *string) *InstanceUpdate {
+	if v != nil {
+		_u.SetImage(*v)
+	}
+	return _u
+}
+
+// SetDisableExchange sets the "disable_exchange" field.
+func (_u *InstanceUpdate) SetDisableExchange(v bool) *InstanceUpdate {
+	_u.mutation.SetDisableExchange(v)
+	return _u
+}
+
+// SetNillableDisableExchange sets the "disable_exchange" field if the given value is not nil.
+func (_u *InstanceUpdate) SetNillableDisableExchange(v *bool) *InstanceUpdate {
+	if v != nil {
+		_u.SetDisableExchange(*v)
+	}
+	return _u
+}
+
+// SetRevision sets the "revision" field.
+func (_u *InstanceUpdate) SetRevision(v int) *InstanceUpdate {
+	_u.mutation.ResetRevision()
+	_u.mutation.SetRevision(v)
+	return _u
+}
+
+// SetNillableRevision sets the "revision" field if the given value is not nil.
+func (_u *InstanceUpdate) SetNillableRevision(v *int) *InstanceUpdate {
+	if v != nil {
+		_u.SetRevision(*v)
+	}
+	return _u
+}
+
+// AddRevision adds value to the "revision" field.
+func (_u *InstanceUpdate) AddRevision(v int) *InstanceUpdate {
+	_u.mutation.AddRevision(v)
+	return _u
+}
+
 // SetNetwork sets the "network" field.
 func (_u *InstanceUpdate) SetNetwork(v bool) *InstanceUpdate {
 	_u.mutation.SetNetwork(v)
@@ -158,6 +207,18 @@ func (_u *InstanceUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.AddedMemoryMib(); ok {
 		_spec.AddField(instance.FieldMemoryMib, field.TypeInt, value)
 	}
+	if value, ok := _u.mutation.Image(); ok {
+		_spec.SetField(instance.FieldImage, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DisableExchange(); ok {
+		_spec.SetField(instance.FieldDisableExchange, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.Revision(); ok {
+		_spec.SetField(instance.FieldRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRevision(); ok {
+		_spec.AddField(instance.FieldRevision, field.TypeInt, value)
+	}
 	if value, ok := _u.mutation.Network(); ok {
 		_spec.SetField(instance.FieldNetwork, field.TypeBool, value)
 	}
@@ -216,6 +277,55 @@ func (_u *InstanceUpdateOne) SetNillableMemoryMib(v *int) *InstanceUpdateOne {
 // AddMemoryMib adds value to the "memory_mib" field.
 func (_u *InstanceUpdateOne) AddMemoryMib(v int) *InstanceUpdateOne {
 	_u.mutation.AddMemoryMib(v)
+	return _u
+}
+
+// SetImage sets the "image" field.
+func (_u *InstanceUpdateOne) SetImage(v string) *InstanceUpdateOne {
+	_u.mutation.SetImage(v)
+	return _u
+}
+
+// SetNillableImage sets the "image" field if the given value is not nil.
+func (_u *InstanceUpdateOne) SetNillableImage(v *string) *InstanceUpdateOne {
+	if v != nil {
+		_u.SetImage(*v)
+	}
+	return _u
+}
+
+// SetDisableExchange sets the "disable_exchange" field.
+func (_u *InstanceUpdateOne) SetDisableExchange(v bool) *InstanceUpdateOne {
+	_u.mutation.SetDisableExchange(v)
+	return _u
+}
+
+// SetNillableDisableExchange sets the "disable_exchange" field if the given value is not nil.
+func (_u *InstanceUpdateOne) SetNillableDisableExchange(v *bool) *InstanceUpdateOne {
+	if v != nil {
+		_u.SetDisableExchange(*v)
+	}
+	return _u
+}
+
+// SetRevision sets the "revision" field.
+func (_u *InstanceUpdateOne) SetRevision(v int) *InstanceUpdateOne {
+	_u.mutation.ResetRevision()
+	_u.mutation.SetRevision(v)
+	return _u
+}
+
+// SetNillableRevision sets the "revision" field if the given value is not nil.
+func (_u *InstanceUpdateOne) SetNillableRevision(v *int) *InstanceUpdateOne {
+	if v != nil {
+		_u.SetRevision(*v)
+	}
+	return _u
+}
+
+// AddRevision adds value to the "revision" field.
+func (_u *InstanceUpdateOne) AddRevision(v int) *InstanceUpdateOne {
+	_u.mutation.AddRevision(v)
 	return _u
 }
 
@@ -344,6 +454,18 @@ func (_u *InstanceUpdateOne) sqlSave(ctx context.Context) (_node *Instance, err 
 	}
 	if value, ok := _u.mutation.AddedMemoryMib(); ok {
 		_spec.AddField(instance.FieldMemoryMib, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Image(); ok {
+		_spec.SetField(instance.FieldImage, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DisableExchange(); ok {
+		_spec.SetField(instance.FieldDisableExchange, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.Revision(); ok {
+		_spec.SetField(instance.FieldRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRevision(); ok {
+		_spec.AddField(instance.FieldRevision, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Network(); ok {
 		_spec.SetField(instance.FieldNetwork, field.TypeBool, value)

@@ -7,7 +7,8 @@ import {
   ArrowCounterClockwise,
   Cpu,
   Cube,
-  Database,
+  GearSix,
+  SlidersHorizontal,
   FolderSimple,
   GlobeHemisphereEast,
   HardDrives,
@@ -25,17 +26,12 @@ import {
   WifiSlash,
   X,
 } from "@phosphor-icons/react";
-import { ApiError, request, type Box, type Spec, type Fleet } from "./api";
+import { ApiError, request, type Fleet } from "./api";
+import Settings, { imageTitle, type Editor } from "./Settings";
 import "./style.css";
 const Console = lazy(() => import("./Console"));
-const newSpec: Spec = {
-  name: "",
-  memory_mib: 512,
-  network: false,
-  autostart: false,
-};
 const actions = { stop: "停止", restart: "重启", delete: "移除" };
-type Modal = "create" | keyof typeof actions;
+type Modal = Editor | keyof typeof actions;
 const brand = (
   <span className="brand">
     <img src="/tinybox.svg" width="34" height="34" alt="" />
@@ -46,9 +42,11 @@ const message = (e: unknown) =>
   e instanceof ApiError ? e.message : "无法连接服务，请检查网络后刷新。";
 function Login({
   initialError,
+  gateway,
   onLogin,
 }: {
   initialError: string;
+  gateway: boolean;
   onLogin: () => Promise<void>;
 }) {
   const [key, setKey] = useState(""),
@@ -73,34 +71,44 @@ function Login({
       >
         {brand}
         <h1>连接开发盒子</h1>
-        <p>输入此服务器的访问密钥，打开实例控制台。</p>
-        <Input
-          label="访问密钥"
-          autoFocus
-          autoComplete="current-password"
-          type="password"
-          placeholder="TINYBOX_TOKEN"
-          value={key}
-          onChange={(e) => setKey(e.target.value)}
-          required
-        />
+        {gateway ? (
+          <p>使用当前懒猫账号重新进入实例控制台。</p>
+        ) : (
+          <>
+            <p>输入此服务器的访问密钥，打开实例控制台。</p>
+            <Input
+              label="访问密钥"
+              autoFocus
+              autoComplete="current-password"
+              type="password"
+              placeholder="TINYBOX_TOKEN"
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+              required
+            />
+          </>
+        )}
         {error && <p role="alert">{error}</p>}
         <Button
           className="accent"
           variant="primary"
-          disabled={busy || !key.trim()}
+          disabled={busy || (!gateway && !key.trim())}
           type="submit"
         >
-          {busy ? "正在连接" : "进入控制台"} <ArrowRight />
+          {busy ? "正在连接" : gateway ? "从懒猫重新登录" : "进入控制台"}{" "}
+          <ArrowRight />
         </Button>
-        <small>
-          <Key /> 密钥不会保存在浏览器本地存储中
-        </small>
+        {!gateway && (
+          <small>
+            <Key /> 密钥不会保存在浏览器本地存储中
+          </small>
+        )}
       </form>
     </main>
   );
 }
 function App() {
+  const [gateway, setGateway] = useState(false);
   const [fleet, setFleet] = useState<Fleet | null>(),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -108,7 +116,6 @@ function App() {
     new URLSearchParams(location.search).get("box") || "",
   );
   const [modal, setModal] = useState<Modal | null>(null),
-    [spec, setSpec] = useState(newSpec),
     [filter, search] = useState("");
   const [copied, setCopied] = useState(false);
   const generation = useRef(0);
@@ -116,6 +123,7 @@ function App() {
     const current = ++generation.current;
     const next = await request<Fleet>("instances");
     if (current === generation.current) {
+      setGateway(next.lazycat);
       setFleet(next);
       setError("");
     }
@@ -134,7 +142,8 @@ function App() {
       try {
         await refresh();
       } catch (e) {
-        if (e instanceof ApiError && e.status === 401) {
+        if (e instanceof ApiError && e.status === 401 && e.gateway) {
+          setGateway(true);
           await request("login", "POST");
           await refresh();
         } else throw e;
@@ -152,14 +161,13 @@ function App() {
     return () => clearInterval(timer);
   }, [!!fleet, busy, modal]);
   const list = fleet?.instances ?? [],
-    box = list.find((b) => b.id === id) ?? list[0];
+    box = id ? list.find((b) => b.id === id) : list[0];
   function select(next: string) {
     setID(next);
     history.replaceState(null, "", next ? "?box=" + next : location.pathname);
     setCopied(false);
   }
   function openDialog(dialog: Modal) {
-    setSpec(newSpec);
     setError("");
     setModal(dialog);
   }
@@ -177,18 +185,7 @@ function App() {
   }
   function change(action: string) {
     return work(async () => {
-      let target = box?.id;
-      if (action === "create") {
-        const created = await request<Box>("instances", "POST", {
-          ...spec,
-          name: spec.name.trim(),
-        });
-        target = created.id;
-        select(target);
-        search("");
-        action = "start";
-        setModal(null);
-      }
+      const target = box?.id;
       try {
         if (action === "delete") {
           await request(`instances/${target}`, "DELETE");
@@ -208,7 +205,8 @@ function App() {
         正在连接 TinyBox…
       </main>
     );
-  if (!fleet) return <Login initialError={error} onLogin={refresh} />;
+  if (!fleet)
+    return <Login initialError={error} gateway={gateway} onLogin={refresh} />;
   const inUse = list.reduce((n, b) => n + (b.running ? b.memory_mib : 0), 0);
   const visible = list.filter((b) =>
     b.name.toLowerCase().includes(filter.toLowerCase()),
@@ -216,7 +214,7 @@ function App() {
   const alert = error && (
     <div className="alert" role="alert">
       {error}
-      <button aria-label="关闭提示" onClick={() => setError("")}>
+      <button type="button" aria-label="关闭提示" onClick={() => setError("")}>
         <X />
       </button>
     </div>
@@ -248,6 +246,16 @@ function App() {
           <HardDrives />
           {fleet.lazycat ? "懒猫微服" : location.host}
         </span>
+        <Button
+          variant="ghost"
+          title="工作空间设置"
+          aria-label="工作空间设置"
+          disabled={busy}
+          onClick={() => openDialog("workspace")}
+        >
+          <GearSix />
+          <span className="settings-text">设置</span>
+        </Button>
         <Button
           title="刷新实例"
           aria-label="刷新实例"
@@ -357,14 +365,21 @@ function App() {
           )}
         </div>
         {!modal && alert}
-        {!box ? (
+        {!box && id ? (
+          <div className="blank grid-bg">
+            <Cube size={52} weight="duotone" />
+            <h1>找不到链接中的实例</h1>
+            <p>实例可能已移除，请检查链接或当前账号。</p>
+            <Button onClick={() => select("")}>返回控制台</Button>
+          </div>
+        ) : !box ? (
           <div className="blank grid-bg">
             <div className="art">
               <img alt="" width="92" height="92" src="/tinybox.svg" />
             </div>
             <h1>创建第一个开发盒子</h1>
             <p>
-              启动 Alpine Linux，自带交互终端。
+              使用内置 Alpine 或导入自己的 OCI 镜像。
               <br />
               项目放在 /workspace，关机后继续使用。
             </p>
@@ -382,11 +397,22 @@ function App() {
               </div>
               <div className="actions">
                 <Button
+                  variant="ghost"
+                  title="实例设置"
+                  aria-label="实例设置"
+                  disabled={busy}
+                  onClick={() => openDialog("edit")}
+                >
+                  <SlidersHorizontal />
+                </Button>
+                <Button
                   title={fleet.lazycat ? "复制懒猫直达链接" : "复制实例链接"}
                   aria-label="复制实例链接"
                   variant="ghost"
+                  disabled={busy}
                   onClick={() =>
                     work(async () => {
+                      if (!link) return;
                       await navigator.clipboard.writeText(link);
                       setCopied(true);
                       setTimeout(() => setCopied(false), 2000);
@@ -426,7 +452,7 @@ function App() {
             </div>
             <div className="specs">
               <span>
-                <LinuxLogo /> Alpine 3.23
+                <LinuxLogo /> {imageTitle(box.image)}
               </span>
               <span>
                 <Cpu /> ARM64 · 1 核
@@ -448,10 +474,10 @@ function App() {
                 controlFirst={false}
               />
             </div>
-            {fleet.exchange && (
+            {fleet.exchange && !box.disable_exchange && (
               <div className="exchange">
-                <FolderSimple /> /exchange ↔ {fleet.lazycat ? "网盘 / " : ""}
-                TinyBox / {box.id}
+                <FolderSimple /> /exchange ↔{" "}
+                {fleet.lazycat ? "网盘 / TinyBox" : "交换目录"} / {box.id}
               </div>
             )}
             {box.running ? (
@@ -461,7 +487,7 @@ function App() {
             ) : (
               <section className="blank grid-bg">
                 <TerminalWindow size={52} weight="duotone" />
-                <h2>实例已停止</h2>
+                <h2>{busy ? "正在处理…" : "实例已停止"}</h2>
                 <p>启动后将自动连接到终端。</p>
                 <Button
                   className="accent"
@@ -491,103 +517,85 @@ function App() {
           <LayerDialog.Title>
             {modal === "create"
               ? "新建实例"
-              : modal
-                ? `${actions[modal]} ${box?.name}？`
-                : ""}
+              : modal === "workspace"
+                ? "工作空间设置"
+                : modal === "edit"
+                  ? `实例设置 · ${box?.name}`
+                  : modal
+                    ? `${actions[modal]} ${box?.name}？`
+                    : ""}
           </LayerDialog.Title>
           <LayerDialog.Description>
-            {modal === "create"
-              ? "Alpine Linux 3.23 · ARM64 · 1 个虚拟 CPU"
-              : modal === "delete"
-                ? "仅移除实例配置。工作区文件仍保留在服务器上，重新创建不会自动复用。"
-                : "此操作会中断终端和运行中的程序。仅挂载目录中的文件会保留，系统内安装的软件包将丢失。"}
+            {modal === "workspace"
+              ? "资源预算即时生效。默认配置只影响之后新建的实例。"
+              : modal === "create" || modal === "edit"
+                ? "ARM64 · 1 个虚拟 CPU · 在工作空间设置中管理镜像。"
+                : modal === "delete"
+                  ? "仅移除实例配置。工作区文件仍保留在服务器上，重新创建不会自动复用。"
+                  : "此操作会中断终端和运行中的程序。仅挂载目录中的文件会保留，系统内安装的软件包将丢失。"}
           </LayerDialog.Description>
           <LayerDialog.Body>
-            <form
-              id="settings"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (modal && !busy) change(modal);
-              }}
-            >
-              {modal === "create" ? (
-                <>
-                  <Input
-                    label="实例名称"
-                    placeholder="例如 devbox"
-                    value={spec.name}
-                    autoComplete="off"
-                    maxLength={32}
-                    onChange={(e) => setSpec({ ...spec, name: e.target.value })}
-                  />
-                  <fieldset>
-                    <legend>内存</legend>
-                    <div className="sizes">
-                      {[256, 512, 1024, 2048].map((n) => (
-                        <button
-                          type="button"
-                          key={n}
-                          aria-pressed={spec.memory_mib === n}
-                          onClick={() => setSpec({ ...spec, memory_mib: n })}
-                        >
-                          {n < 1024 ? n + " MiB" : n / 1024 + " GiB"}
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <div>
-                    <Switch
-                      label="允许访问公网"
-                      checked={spec.network}
-                      onCheckedChange={(network) =>
-                        setSpec({ ...spec, network })
-                      }
-                    />
-                    <p>仅开放出站 TCP 80 / 443，不开放内网访问。</p>
-                  </div>
-                  <Switch
-                    label="随 TinyBox 服务自动启动"
-                    checked={spec.autostart}
-                    onCheckedChange={(autostart) =>
-                      setSpec({ ...spec, autostart })
-                    }
-                  />
-                  <div className="note">
-                    <Database />
-                    项目请保存在 /workspace。系统目录和软件包在关机后重置。
-                  </div>
-                </>
-              ) : modal === "delete" ? (
-                <p>工作区：workspaces/{box?.id}</p>
-              ) : null}
-              {alert}
-              <div className="buttons">
-                <Button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setModal(null);
-                    setError("");
+            {modal === "workspace" || modal === "create" || modal === "edit" ? (
+              <Settings
+                key={modal}
+                mode={modal}
+                fleet={fleet}
+                box={box}
+                alert={alert}
+                busy={busy}
+                work={work}
+                refresh={refresh}
+                close={() => {
+                  setModal(null);
+                  setError("");
+                }}
+                created={async (created) => {
+                  setFleet(
+                    (prev) =>
+                      prev && {
+                        ...prev,
+                        instances: [...prev.instances, created],
+                      },
+                  );
+                  select(created.id);
+                  search("");
+                  setModal(null);
+                  try {
+                    await request(`instances/${created.id}/start`, "POST");
+                  } finally {
+                    await refresh();
+                  }
+                }}
+              />
+            ) : (
+              modal && (
+                <form
+                  id="settings"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!busy) change(modal);
                   }}
                 >
-                  取消
-                </Button>
-                <Button
-                  type="submit"
-                  className={modal === "create" ? "accent" : ""}
-                  variant={modal === "create" ? "primary" : "destructive"}
-                  disabled={busy || (modal === "create" && !spec.name.trim())}
-                >
-                  {busy
-                    ? "正在处理…"
-                    : modal === "create"
-                      ? "创建并启动"
-                      : modal
-                        ? actions[modal]
-                        : ""}
-                </Button>
-              </div>
-            </form>
+                  {modal === "delete" && <p>工作区：workspaces/{box?.id}</p>}
+                  {alert}
+                  <div className="buttons">
+                    <Button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        setModal(null);
+                        setError("");
+                      }}
+                    >
+                      取消
+                    </Button>
+                    <Button type="submit" variant="destructive" disabled={busy}>
+                      {busy ? "正在处理…" : actions[modal]}
+                    </Button>
+                  </div>
+                </form>
+              )
+            )}
           </LayerDialog.Body>
         </LayerDialog.Content>
       </LayerDialog.Root>

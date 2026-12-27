@@ -66,8 +66,9 @@ small svg,
   flex-shrink: 0;
 }
 button.accent {
+  --color-kumo-brand: #ff9145;
   background: #ff9145;
-  color: #251204;
+  color: #251204 !important;
   font-weight: 600;
   border-color: #ff9145;
 }
@@ -76,7 +77,7 @@ button.accent:hover:not(:disabled) {
 }
 button.accent:disabled {
   background: #98572b;
-  color: #f7e9df;
+  color: #f7e9df !important;
 }
 small {
   font-size: 13px;
@@ -273,6 +274,11 @@ progress::-moz-progress-bar {
   min-height: 0;
   overflow: auto;
 }
+.keys button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
 .mobile-nav,
 .keys {
   display: none;
@@ -379,6 +385,9 @@ footer {
 }
 .xterm {
   height: 100%;
+}
+.screen .xterm .xterm-viewport {
+  background: #0d0f12;
 }
 .ended {
   align-self: center;
@@ -651,4 +660,85 @@ footer {
   .keys button {
     min-height: 44px;
   }
+}
+#settings,
+.fields,
+.control {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.control {
+  gap: 7px;
+}
+.control select,
+.control input {
+  min-width: 0;
+  padding: 7px 10px;
+  background: #181b1f;
+  border: 1px solid #484d55;
+  border-radius: 6px;
+  color: #eef0f3;
+}
+.control input::file-selector-button {
+  color: var(--orange);
+  margin-right: 12px;
+  cursor: pointer;
+}
+.fields:disabled {
+  opacity: 0.72;
+}
+.fields > legend {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  font-weight: 600;
+}
+.images {
+  display: grid;
+  max-height: 170px;
+  overflow: auto;
+}
+.images li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 42px;
+  border-bottom: 1px solid var(--line);
+}
+.images span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.images small {
+  color: var(--hint);
+  white-space: nowrap;
+}
+.specs span {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .settings-text {
+    display: none;
+  }
+  .actions > button {
+    padding-inline: 7px !important;
+  }
+  .titlebar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .control select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .specs span {
+    min-width: 0;
+    white-space: normal;
+  }
+}
+/* Kumo emphasis buttons render a nested label and a separate gradient. */
+button.accent:not(:disabled) .contents {
+  color: #251204 !important;
 }

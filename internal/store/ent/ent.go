@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/ca-x/tinybox/internal/store/ent/instance"
+	"github.com/ca-x/tinybox/internal/store/ent/workspace"
 )
 
 // ent aliases to avoid import conflicts in user's code.
@@ -73,7 +74,8 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			instance.Table: instance.ValidColumn,
+			instance.Table:  instance.ValidColumn,
+			workspace.Table: workspace.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)
